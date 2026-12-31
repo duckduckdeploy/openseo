@@ -65,7 +65,7 @@ const REASON: Record<string, string> = {
   "robots-blocked": "Disallowed by robots.txt",
   "fetch-error": "Could not be fetched",
 };
-const VIA: Record<string, string> = { direct: "Fetched directly", render: "Rendered with JavaScript (YepAPI)", fallback: "Fetched through YepAPI's proxies (the site blocked the crawler)" };
+const VIA: Record<string, string> = { direct: "Fetched directly", render: "Rendered with JavaScript (HybridAPI)", fallback: "Fetched through HybridAPI's proxies (the site blocked the crawler)" };
 
 function LinkList({ links, side }: { links: LinkRow[]; side: "source" | "target" }) {
   if (links.length === 0) return <p className="text-[13px] text-muted">None recorded.</p>;

@@ -1,3 +1,4 @@
+import { languageFor } from "@openseo/shared";
 import { countryByCode, countryByIso } from "./countries";
 import type { Project } from "./hooks";
 
@@ -14,7 +15,7 @@ export type Market = {
   country: string;
   language: string;
   /**
-   * A city, state or region inside the country, for the lookups YepAPI serves below country level:
+   * A city, state or region inside the country, for the lookups HybridAPI serves below country level:
    * keyword volume, live Google results and autocomplete. Everything else stays country-level.
    */
   area?: Area;
@@ -40,15 +41,6 @@ export const LANGUAGES: [code: string, name: string][] = [
   ["ko", "Korean"],
   ["zh", "Chinese"],
 ];
-
-/** The usual search language of a country, for a sensible default when the market changes. */
-const COUNTRY_LANGUAGE: Record<string, string> = {
-  us: "en", gb: "en", ca: "en", au: "en", nz: "en", ie: "en", in: "en", za: "en", sg: "en",
-  es: "es", mx: "es", ar: "es", co: "es", cl: "es", pe: "es",
-  fr: "fr", be: "fr", de: "de", at: "de", ch: "de", it: "it", pt: "pt", br: "pt", nl: "nl",
-  pl: "pl", se: "sv", dk: "da", tr: "tr", sa: "ar", ae: "ar", eg: "ar", jp: "ja", kr: "ko", cn: "zh", tw: "zh",
-};
-export const languageFor = (country: string) => COUNTRY_LANGUAGE[country.toLowerCase()] ?? "en";
 
 export const US_MARKET: Market = { locationCode: 2840, locationName: "United States", country: "us", language: "en" };
 
@@ -166,7 +158,7 @@ export const toolLinks = {
 
 /**
  * The location fields of a lookup's input. `area`: the city or state when one is chosen, for the
- * lookups YepAPI serves below country level (live results, autocomplete).
+ * lookups HybridAPI serves below country level (live results, autocomplete).
  */
 export const lookupMarket = (market: Market, { area = false }: { area?: boolean } = {}) => ({
   locationCode: area && market.area ? market.area.code : market.locationCode,

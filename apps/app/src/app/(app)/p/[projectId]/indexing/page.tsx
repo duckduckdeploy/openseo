@@ -385,7 +385,7 @@ function PagesCard({ projectId, summary, gscConnected }: { projectId: string; su
       </div>
       <TabPanel id={filter}>
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 pb-3">
-          <Input type="search" placeholder="Filter URLs" aria-label="Filter URLs" className="w-64" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+          <Input type="search" placeholder="Filter URLs" aria-label="Filter URLs" className="w-64" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); setSelected(new Set()); }} />
           <Button size="sm" disabled={!verified || !selected.size} loading={submit.isPending && selected.size > 0} onClick={() => submit.mutate({ urls: [...selected] })}>
             <Send className="size-3.5" aria-hidden /> Submit {selected.size || ""} to IndexNow
           </Button>
@@ -416,7 +416,7 @@ function PagesCard({ projectId, summary, gscConnected }: { projectId: string; su
               selection={{ selected, onChange: setSelected, label: (r) => r.url }}
               empty={<p className="p-4 text-[13px] text-muted">No pages here.</p>}
             />
-            <Pagination offset={(page - 1) * size} limit={size} count={rows.length} total={list.data.total} disabled={list.isFetching} onChange={(next) => setPage(next / size + 1)} />
+            <Pagination offset={(page - 1) * size} limit={size} count={rows.length} total={list.data.total} disabled={list.isFetching} onChange={(next) => { setPage(next / size + 1); setSelected(new Set()); }} />
           </>
         )}
       </TabPanel>

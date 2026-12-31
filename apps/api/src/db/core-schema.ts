@@ -85,7 +85,7 @@ export const userSettings = pgTable("user_settings", {
   userId: text("user_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  // AES-256-GCM ciphertext of the user's YepAPI key. Never returned by the API.
+  // AES-256-GCM ciphertext of the user's HybridAPI key. Never returned by the API.
   yepapiKeyEnc: text("yepapi_key_enc"),
   yepapiKeyHint: text("yepapi_key_hint"),
   yepapiKeyCheckedAt: timestamp("yepapi_key_checked_at", { withTimezone: true }),

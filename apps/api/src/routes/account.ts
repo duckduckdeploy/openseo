@@ -33,7 +33,7 @@ export async function accountRoutes(app: FastifyInstance) {
     };
   });
 
-  // Store (or replace) the user's YepAPI key. The key is checked first and never returned.
+  // Store (or replace) the user's HybridAPI key. The key is checked first and never returned.
   app.put("/settings/yepapi-key", async (request) => {
     const user = await requireSessionUser(request);
     const { apiKey } = parse(z.object({ apiKey: z.string().trim().min(8).max(200) }), request.body);

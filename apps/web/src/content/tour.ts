@@ -1,4 +1,5 @@
 import type { Slide } from '@/components/shot-slides';
+import { AUDIT_PAGES } from './audit-limits';
 
 /** One research tool, as the landing page, its feature page and the docs show it. */
 export interface TourStop {
@@ -253,8 +254,8 @@ export const projectTour: TourStop[] = [
     id: 'rank-tracking',
     eyebrow: 'Rank tracker',
     title: 'Rank tracker for the Google top 100',
-    lede: 'Add keywords once. Every check reads the top 100 Google results for each, on the schedule you pick or when you press “Check rankings now”, and keeps the history.',
-    points: ['Top 100 for every keyword', 'Daily, weekly or monthly', 'Competitors found for you'],
+    lede: 'Add keywords once. Every check reads the top 20, 50 or 100 Google results for each, on the schedule you pick or when you press “Check rankings now”, and keeps the history.',
+    points: ['Down to position 100', 'Daily, weekly or monthly', 'Competitors found for you'],
     href: '/docs/tutorials/rank-tracking',
     slides: [
       {
@@ -287,7 +288,7 @@ export const projectTour: TourStop[] = [
     id: 'site-audit',
     eyebrow: 'Site audit',
     title: 'Technical SEO site audit',
-    lede: 'Crawl up to 5,000 pages. You get a health score, the pages that could not be fetched or indexed, and every issue grouped by how much it matters.',
+    lede: `Crawl up to ${AUDIT_PAGES} pages. You get a health score, the pages that could not be fetched or indexed, and every issue grouped by how much it matters.`,
     points: ['Health score', 'Issues grouped by severity', 'Every affected URL'],
     href: '/docs/tutorials/site-audit',
     slides: [
@@ -317,7 +318,7 @@ export const projectTour: TourStop[] = [
         name: 'ai-tracking',
         title: 'The overview',
         alt: 'AI visibility for Uplift Desk: mention rate, citation rate, answers counted and the cost of the last run',
-        body: 'Mention rate, citation rate and the cost of each run, with the price of the next one shown before it starts.',
+        body: 'Mention rate, citation rate and share of voice, run by run.',
       },
       {
         name: 'ai-tracking-prompts',

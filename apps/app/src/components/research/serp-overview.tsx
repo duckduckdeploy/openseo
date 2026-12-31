@@ -61,7 +61,7 @@ export function peopleAlsoAsk(results: SerpResult[]) {
   return [...new Set(found)];
 }
 
-/** Google autocomplete suggestions, in Google's order. YepAPI puts the text in data.suggestion. */
+/** Google autocomplete suggestions, in Google's order. HybridAPI puts the text in data.suggestion. */
 export function suggestionsOf(data: SerpData | undefined) {
   const found = (data?.results ?? []).map((r) => {
     const text = r.data && typeof r.data.suggestion === "string" ? r.data.suggestion : r.title;
@@ -188,7 +188,7 @@ type Block =
 /**
  * The page as Google lays it out, up to the `limit`th organic result: organic results with their
  * rank among organic results, and each SERP feature (several local pack places, say) as one block.
- * Positions are absolute, as YepAPI gives them, so a feature takes its place in the count. Past
+ * Positions are absolute, as HybridAPI gives them, so a feature takes its place in the count. Past
  * the first ten, a marker starts each further page of ten.
  */
 function layout(data: SerpData | undefined, limit = 10): Block[] {

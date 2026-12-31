@@ -45,7 +45,7 @@ export type ParsedSerp = {
 // Positions are counted among organic results only, so SERP features do not shift the rank.
 export function parseSerp(data: GoogleSerpData, domain: string, requestedDepth: number): ParsedSerp {
   const organic = data.results.filter((r) => r.type === "organic");
-  // The site comes from the URL, or, for Google goto links, from YepAPI's domain, the breadcrumb or
+  // The site comes from the URL, or, for Google goto links, from HybridAPI's domain, the breadcrumb or
   // the site name. A result whose site cannot be told keeps its place but is nobody's.
   const ranked = organic.map((r, index) => ({ ...r, rank: index + 1, host: serpResultHost(r) }));
   const own = ranked.find((r) => hostMatches(r.host, domain));

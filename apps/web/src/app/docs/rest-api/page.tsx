@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Callout, DocTable } from '@/components/doc-blocks';
 import { CodeBlock } from '@/components/code-block';
 import { DocArticle } from '@/components/doc-page';
+import { AUDIT_PAGES } from '@/content/audit-limits';
 import { getDoc } from '@/content/docs';
 import { pageMeta } from '@/lib/metadata';
 
@@ -32,7 +33,7 @@ const reply = `{
 }`;
 
 const LOOKUPS =
-  'keyword_ideas, keyword_metrics, serp, autocomplete, keyword_trends, domain_overview, domain_keywords, domain_pages, competitors_domain, competitors_serp, keyword_gap, backlinks_summary, backlinks_history, backlinks_list, backlinks_referring_domains, backlinks_anchors, backlinks_pages, link_intersect, onpage_check, lighthouse, maps_search, maps_place, maps_reviews, ai_compare';
+  'keyword_ideas, keyword_metrics, serp, autocomplete, keyword_trends, keyword_difficulty, serp_features, seo_audit, domain_overview, domain_traffic, url_metrics, domain_keywords, domain_pages, competitors_domain, competitors_serp, keyword_gap, backlinks_summary, backlinks_history, backlinks_list, backlinks_referring_domains, backlinks_anchors, backlinks_pages, link_intersect, onpage_check, lighthouse, maps_search, maps_place, maps_reviews, maps_grid, ai_compare, ai_citations';
 
 export default function RestApiPage() {
   return (
@@ -99,11 +100,11 @@ export default function RestApiPage() {
         head={['Route', 'Notes']}
         mono={[0]}
         rows={[
-          ['GET /me', 'User and settings: whether a YepAPI key is set, its hint, the monthly limit.'],
+          ['GET /me', 'User and settings: whether a HybridAPI key is set, its hint, the monthly limit.'],
           ['PUT /settings/yepapi-key', '{ apiKey }. Verified without spending credits. Never returned.'],
           ['DELETE /settings/yepapi-key', 'Remove the key.'],
           ['PUT /settings/budget', '{ monthlyBudgetUsd: number | null }.'],
-          ['GET /balance', 'Live YepAPI balance and auto top-up, with this month’s paid calls, spend and limit. Free, and works when the monthly limit is reached.'],
+          ['GET /balance', 'Live HybridAPI balance and auto top-up, with this month’s paid calls, spend and limit. Free, and works when the monthly limit is reached.'],
           ['GET /usage', "This month's spend in total, by feature and by day, and the last 50 calls."],
           ['GET, POST /api-keys; DELETE /api-keys/:id', 'List, create ({ name }; the key is in the reply once) and revoke. Creating needs a signed-in session.'],
           ['GET /locations?q=&country=', 'Location codes. Free.'],
@@ -126,7 +127,7 @@ export default function RestApiPage() {
         head={['Route', 'Notes']}
         mono={[0]}
         rows={[
-          ['GET /projects/:id/saved-keywords', '?q= &tag= &sort=keyword|volume|cpc|difficulty|createdAt &order= &limit= (max 500) &offset=. Returns { total, keywords, tags }.'],
+          ['GET /projects/:id/saved-keywords', '?q= &tag= &sort=keyword|volume|cpc|difficulty|createdAt &order= &limit= (max 1,000) &offset=. Returns { total, keywords, tags }.'],
           ['POST /projects/:id/saved-keywords', '{ keywords: [{ keyword, volume?, cpc?, competition?, difficulty?, intent?, trend? }], tags?, locationCode?, language? }. Up to 1,000; saving again updates figures and merges tags.'],
           ['PATCH /projects/:id/saved-keywords/tags', '{ ids, add?, remove? }.'],
           ['POST /projects/:id/saved-keywords/delete', '{ ids }.'],
@@ -177,7 +178,7 @@ export default function RestApiPage() {
         head={['Route', 'Notes']}
         mono={[0]}
         rows={[
-          ['GET, POST /projects/:id/audits', 'POST { startUrl?, maxPages? (≤ 5,000), renderJs? (≤ 500 pages) }; ?dryRun=1 for the price. A plain crawl is free.'],
+          ['GET, POST /projects/:id/audits', `POST { startUrl?, maxPages? (≤ ${AUDIT_PAGES}; ≤ 500 with renderMode always), renderMode? (off|auto|always), useFallback?, maxCostUsd?, include?, exclude?, checkExternalLinks? }. Anything left out comes from the project’s audit settings. ?dryRun=1 for the price. A plain crawl is free.`],
           ['GET, DELETE /audits/:auditId; POST /audits/:auditId/cancel', 'GET includes the summary and issue groups with explanations.'],
           ['GET /audits/:auditId/issues', '?type= &severity= &limit= (≤ 1,000) &offset=.'],
           ['GET /audits/:auditId/pages', '?q= &sort=issues|url|status|words|response|depth &limit= &offset=.'],
@@ -199,7 +200,7 @@ export default function RestApiPage() {
 
       <h2 id="google">Search Console</h2>
       <p>
-        Free: these read the user&apos;s own Google data and spend nothing from YepAPI. Connecting is done in the
+        Free: these read the user&apos;s own Google data and spend nothing from HybridAPI. Connecting is done in the
         dashboard (<code>GET /google/:provider/connect</code> starts Google&apos;s consent screen and needs a signed-in
         session, not an API key). Search Console periods end three days ago.
       </p>

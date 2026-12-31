@@ -1,8 +1,8 @@
 /**
- * Development and test stand-in for YepAPI. Returns made-up data in the documented response
+ * Development and test stand-in for HybridAPI. Returns made-up data in the documented response
  * shapes so the app can be run and tested without a key or credits.
  *
- * Any key starting with "yep_sk_" is accepted. Nothing here reflects real search data.
+ * Any key starting with "ha_sk_" or "yep_sk_" is accepted. Nothing here reflects real search data.
  * Tests can read `requests` and queue `failures` to simulate provider errors.
  */
 import { createServer, type Server } from "node:http";
@@ -79,7 +79,7 @@ export function handle(path: string, body: any): unknown {
     case "/v1/seo/keywords":
       return { keywords: body.keywords.map((k: string) => keyword(k)), skipped: [] };
     case "/v1/seo/trends":
-      // YepAPI sometimes answers with one blank point and still bills the call.
+      // HybridAPI sometimes answers with one blank point and still bills the call.
       if (body.keywords.includes("no trend data")) return { keywords: body.keywords, timeline: [{ date: "", values: [] }] };
       return { keywords: body.keywords, timeline: months.map((date, i) => ({ date, values: body.keywords.map((k: string) => (hash(k) + i * 7) % 100) })), averages: body.keywords.map((k: string) => hash(k) % 100) };
     case "/v1/seo/domain/overview":
@@ -97,7 +97,7 @@ export function handle(path: string, body: any): unknown {
     case "/v1/seo/domain/pages":
       return { domain: body.domain, total: 240, pages: Array.from({ length: Math.min(body.limit ?? 100, 30) }, (_, i) => ({ url: `https://${body.domain}/page-${i}`, traffic: 9000 - i * 250, trafficValue: 4000 - i * 100, keywords: 300 - i * 8, top3: 20 - (i % 20), top10: 60 - i })) };
     case "/v1/seo/competitors/domain":
-      // Like YepAPI, the domain itself comes first.
+      // Like HybridAPI, the domain itself comes first.
       return { domain: body.domain, competitors: [body.domain, ...sites.slice(0, 7)].map((d, i) => ({ domain: d, avgPosition: 8 + i * 2, intersections: 900 - i * 90, organicCount: 5000 - i * 300, organicEtv: 70000 - i * 6000 })) };
     case "/v1/seo/competitors/serp":
       return { competitors: sites.slice(0, 8).map((d, i) => ({ domain: d, avgPosition: 4 + i, medianPosition: 4 + i, rating: 900 - i * 80, etv: 5000 - i * 400, keywordsCount: body.keywords.length - (i % 3), visibility: 0.9 - i * 0.08 })) };
@@ -117,7 +117,7 @@ export function handle(path: string, body: any): unknown {
       return { target: body.target, total: 240, pages: Array.from({ length: 20 }, (_, i) => ({ url: `https://${body.target}/page-${i}`, statusCode: 200, title: `Page ${i}`, backlinks: 2000 - i * 90, referringDomains: 300 - i * 12, referringMainDomains: 280 - i * 11, rank: 300 - i * 5, spamScore: 4, brokenBacklinks: 0, firstSeen: "2022-05-05" })) };
     case "/v1/seo/backlinks/domain-intersection":
     {
-      // As YepAPI answers (seen live): rows keyed by each target's 1-based position. In partial mode every
+      // As HybridAPI answers (seen live): rows keyed by each target's 1-based position. In partial mode every
       // row links to the first target; here every other row also links to the last one.
       const targets: string[] = Array.isArray(body.targets) ? body.targets : Object.values(body.targets);
       return {
@@ -189,7 +189,7 @@ export async function startFakeYepApi(port = 0): Promise<FakeYepApi> {
     res.end(JSON.stringify(payload));
   };
   const key = req.headers["x-api-key"];
-  if (typeof key !== "string" || !key.startsWith("yep_sk_")) return send(401, { ok: false, error: { code: "INVALID_API_KEY", message: "Invalid API key" } });
+  if (typeof key !== "string" || !/^(ha|yep)_sk_/.test(key)) return send(401, { ok: false, error: { code: "INVALID_API_KEY", message: "Invalid API key" } });
   const path = (req.url ?? "").split("?")[0] ?? "";
   // Free GET endpoints. Failures can be queued for them too.
   const gets: Record<string, unknown> = {

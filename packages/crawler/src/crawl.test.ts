@@ -6,7 +6,8 @@ import { ISSUE_CATALOG } from './catalog';
 import type { IssueType } from './catalog';
 import { crawlSite } from './crawl';
 import { extractPage } from './extract';
-import { HostThrottle } from './fetch';
+import { HostThrottle, looksLikeChallenge } from './fetch';
+import { hasNofollow } from './graph';
 import type { FetchContext } from './fetch';
 import { DEFAULT_SITEMAP_LIMITS, discoverSitemapUrls } from './robots';
 import { createGuard } from './ssrf';
@@ -993,6 +994,50 @@ describe('trafficIssues', () => {
 });
 
 describe('robots directives', () => {
+  it('tells challenge pages from ordinary pages of protected sites', () => {
+    const article = `<h1>Shop</h1><p>${WORDS}</p>`;
+    expect(looksLikeChallenge(html({ title: 'Shop', head: '<script src="https://js.datadome.co/tags.js"></script>', body: article }))).toBe(false);
+    expect(looksLikeChallenge(html({ title: 'Shop', head: '<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>', body: article }))).toBe(false);
+    expect(looksLikeChallenge('<html><head><title>Just a moment...</title></head><body></body></html>')).toBe(true);
+    expect(looksLikeChallenge('<html><body><script src="/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"></script></body></html>')).toBe(true);
+    expect(looksLikeChallenge('<html><body><script src="https://ct.captcha-delivery.com/c.js"></script></body></html>')).toBe(true);
+  });
+
+  it('applies nofollow only when it is meant for Google or every crawler', () => {
+    expect(hasNofollow('noindex, nofollow')).toBe(true);
+    expect(hasNofollow('googlebot: nofollow')).toBe(true);
+    expect(hasNofollow('bingbot: noindex, nofollow')).toBe(false);
+    expect(hasNofollow(null)).toBe(false);
+  });
+
+  it('checks real hreflang codes and ignores percent-escapes in the uppercase check', async () => {
+    const fetchImpl: FetchLike = async (url) =>
+      new URL(url).pathname === '/caf%C3%A9'
+        ? new Response(html({ title: 'Our little cafe', description: desc('cafe'), head: ['en-UK', 'jp', 'en-GB', 'es-419', 'zh-Hant-TW'].map((c) => `<link rel="alternate" hreflang="${c}" href="/caf%C3%A9">`).join(''), body: `<h1>Cafe</h1><p>${WORDS}</p>` }), { headers: { 'content-type': 'text/html' } })
+        : new Response('', { status: 404 });
+    const result = await crawlSite({ startUrl: 'https://example.com/caf%C3%A9', maxPages: 2, delayMs: 0, fetch: fetchImpl, resolveHost: async () => ['93.184.216.34'] });
+    expect(result.issues.map((i) => i.type)).not.toContain('url-uppercase');
+    expect(result.issues.find((i) => i.type === 'hreflang-invalid-code')?.detail).toBe('Invalid: en-UK, jp');
+  });
+
+  it('reads a page whose redirect only reorders its parameters, and trusts only what site files answered', async () => {
+    const fetchImpl: FetchLike = async (url) => {
+      const u = new URL(url);
+      if (u.pathname === '/robots.txt') throw new TypeError('fetch failed');
+      if (u.pathname === '/sitemap.xml') return new Response('', { status: 503 });
+      if (u.pathname === '/' && u.search === '') return new Response(html({ title: 'Home page here', body: `<a href="/list?b=1&a=2">list</a><p>${WORDS}</p>` }), { headers: { 'content-type': 'text/html' } });
+      if (u.search === '?b=1&a=2') return new Response(null, { status: 301, headers: { location: '/list?a=2&b=1' } });
+      if (u.search === '?a=2&b=1') return new Response(html({ title: 'The sorted list', body: `<h1>List</h1><p>${WORDS}</p>` }), { headers: { 'content-type': 'text/html' } });
+      return new Response('', { status: 404 });
+    };
+    const result = await crawlSite({ startUrl: 'https://example.com/', maxPages: 5, delayMs: 0, fetch: fetchImpl, resolveHost: async () => ['93.184.216.34'] });
+    expect(result.pages.find((p) => p.url.includes('/list'))).toMatchObject({ fetchClass: 'ok', status: 200, title: 'The sorted list' });
+    const types = result.issues.map((i) => i.type);
+    expect(types).not.toContain('robots-txt-missing');
+    expect(types).not.toContain('sitemap-missing');
+    expect(types).not.toContain('page-not-in-sitemap');
+  });
+
   it('matches whole noindex/none directives only', () => {
     expect(hasNoindex('noindex, follow')).toBe(true);
     expect(hasNoindex('NONE')).toBe(true);

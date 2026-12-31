@@ -1,4 +1,4 @@
-import { hasNoindex } from './analyse';
+import { hasDirective, hasNoindex } from './analyse';
 import type { InlinkCounts, PageResult } from './types';
 
 const DAMPING = 0.85;
@@ -9,14 +9,7 @@ export const emptyInlinks = (): InlinkCounts => ({ href: 0, dofollow: 0, nofollo
 
 /** True when a robots directive tells search engines to ignore every link on the page. */
 export function hasNofollow(value: string | null): boolean {
-  if (!value) return false;
-  return value
-    .toLowerCase()
-    .split(',')
-    .some((part) => {
-      const directive = part.trim().replace(/^(googlebot|\*)\s*:\s*/, '');
-      return directive === 'nofollow' || directive === 'none';
-    });
+  return Boolean(value) && hasDirective(value ?? '', 'nofollow');
 }
 
 /** A page whose robots meta tag or header says nofollow (or none). */

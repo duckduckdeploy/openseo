@@ -3,10 +3,10 @@
  *
  * Since October 2026 Google routes many organic links through `google.com/goto?url=<token>`.
  * The token is opaque (it cannot be decoded, and following it needs a browser), so the URL alone
- * says "google.com" for every such result. YepAPI fills `domain` from the result's breadcrumb or
+ * says "google.com" for every such result. HybridAPI fills `domain` from the result's breadcrumb or
  * site name instead, but leaves `google.com` when there is neither (mostly forum results such as
  * Reddit threads). This resolves the site from whatever the result carries, in order of trust:
- * a real URL, YepAPI's domain, the breadcrumb, then a known platform's site name.
+ * a real URL, HybridAPI's domain, the breadcrumb, then a known platform's site name.
  */
 
 export type SerpResultLike = {

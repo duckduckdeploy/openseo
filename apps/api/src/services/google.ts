@@ -7,7 +7,7 @@
  *   was issued to
  * - PKCE, with the verifier derived from the state by HMAC, so it never needs storing
  * - tokens encrypted with ENCRYPTION_KEY; a refresh token Google leaves out of a later grant is kept
- * Google calls are free and never touch the YepAPI budget. Reports read Google live; the daily
+ * Google calls are free and never touch the HybridAPI budget. Reports read Google live; the daily
  * sync (gsc-sync.ts) and URL inspections (indexing.ts) store what they read in the project database,
  * and disconnecting deletes it.
  */
@@ -214,7 +214,9 @@ async function accessToken(account: Account): Promise<string> {
     refresh_token: decrypt(account.refreshTokenEnc),
     grant_type: "refresh_token",
   });
-  if (status !== 200 || !json.access_token) throw reconnect(account.provider);
+  if (json.error === "invalid_grant") throw reconnect(account.provider);
+  // Anything else (an outage, a limit) says nothing about the grant, so the next try may well work.
+  if (status !== 200 || !json.access_token) throw new AppError(502, "google_error", `Google could not refresh the connection (${json.error ?? `HTTP ${status}`}). Try again later.`);
   const expiresAt = new Date(Date.now() + (json.expires_in ?? 3600) * 1000);
   await db
     .update(schema.googleAccounts)
@@ -235,12 +237,14 @@ export async function googleCall<T>(account: Account, host: keyof typeof HOSTS, 
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
-  const json = (await res.json().catch(() => ({}))) as { error?: { message?: string; status?: string } } & T;
+  const json = (await res.json().catch(() => ({}))) as { error?: { message?: string; status?: string; errors?: { reason?: string }[] } } & T;
   if (res.ok) return json;
   const message = json.error?.message ?? `HTTP ${res.status}`;
   if (res.status === 401) throw reconnect(account.provider);
-  if (res.status === 403) throw new AppError(403, "google_permission", `Google refused access: ${message}`);
-  if (res.status === 429) throw new AppError(429, "google_quota", `Google's API quota is used up for now. Try again later. (${message})`);
+  // Google also answers 403 when a quota is used up.
+  const overQuota = res.status === 429 || (res.status === 403 && (json.error?.status === "RESOURCE_EXHAUSTED" || (json.error?.errors ?? []).some((e) => /(limit|quota)Exceeded/i.test(e.reason ?? ""))));
+  if (res.status === 403 && !overQuota) throw new AppError(403, "google_permission", `Google refused access: ${message}`);
+  if (overQuota) throw new AppError(429, "google_quota", `Google's API quota is used up for now. Try again later. (${message})`);
   if (res.status === 400) throw badRequest(`Google rejected the request: ${message}`);
   throw new AppError(502, "google_error", `Google returned an error: ${message}`);
 }

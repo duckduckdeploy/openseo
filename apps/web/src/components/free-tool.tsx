@@ -7,7 +7,7 @@ import { buttonClasses } from './button';
 
 /**
  * A tool anyone can try on the website, without an account: a few small checks a day, run by the
- * API's free tools (apps/api/src/services/public-tools.ts) with the site's own YepAPI key.
+ * API's free tools (apps/api/src/services/public-tools.ts) with the site's own HybridAPI key.
  */
 export type FreeToolKind = 'website-traffic' | 'website-authority' | 'keyword-ideas' | 'keyword-difficulty' | 'serp' | 'ai-overview';
 

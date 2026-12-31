@@ -37,7 +37,7 @@ const serpPages: PriceRule = {
   maxDepth: 100,
 };
 
-/** Documented USD prices, from the YepAPI billing catalog and endpoint pages. */
+/** Documented USD prices, from the HybridAPI billing catalog and endpoint pages. */
 export const pricing: Readonly<Record<YepEndpoint, PriceRule>> = {
   '/v1/serp/google': serpPages,
   '/v1/serp/google-autocomplete': flat(0.01),
@@ -233,7 +233,7 @@ export function estimateCost<E extends YepEndpoint>(
   params?: EndpointParams<E>,
 ): CostEstimate {
   const rule = pricing[endpoint];
-  if (rule === undefined) throw new RangeError(`Unknown YepAPI endpoint: ${String(endpoint)}`);
+  if (rule === undefined) throw new RangeError(`Unknown HybridAPI endpoint: ${String(endpoint)}`);
   const p = asDict(params);
   const formula = describe(rule);
   const range = (min: number, max: number | null): CostEstimate => ({
@@ -274,7 +274,7 @@ export interface CallCost {
 }
 
 /**
- * USD cost of a successful call. YepAPI reports a cost only on `/v1/ai/chat`
+ * USD cost of a successful call. HybridAPI reports a cost only on `/v1/ai/chat`
  * (`data.costUsd`); everything else is computed from the documented formula
  * and the response.
  */
@@ -294,7 +294,7 @@ export function computeCost<E extends YepEndpoint>(
       return { costUsd: rule.usd, costEstimated: true };
     case 'tokens': {
       const reported = finite(d.costUsd);
-      // YepAPI bills at least `minUsd` per request; a lower reported figure (the docs example
+      // HybridAPI bills at least `minUsd` per request; a lower reported figure (the docs example
       // shows $0.000162) is the raw token cost, so the minimum is what is charged.
       if (reported === undefined || reported < rule.minUsd) {
         return { costUsd: rule.minUsd, costEstimated: true };

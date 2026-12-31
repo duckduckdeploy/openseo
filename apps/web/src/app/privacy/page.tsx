@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           Sign-in sessions: a session token, with the IP address and browser details of the device that signed in, so
           you stay signed in and we can spot misuse. Sessions expire after 30 days.
         </li>
-        <li>Your YepAPI key, encrypted with AES-256-GCM. It is never shown again after you save it.</li>
+        <li>Your HybridAPI key, encrypted with AES-256-GCM. It is never shown again after you save it.</li>
         <li>API keys you create for the OpenSEO API and MCP server. We store only a hash and a short prefix.</li>
         <li>
           AI assistants you connect through OAuth, such as ChatGPT: the client&apos;s name and address, and hashed
@@ -58,11 +58,11 @@ export default function PrivacyPage() {
           keyword data, rankings, backlinks, AI answers, site audits, local grids and indexing status.
         </li>
         <li>
-          A usage log of each paid call: what feature it was for, whether it worked, how long it took and what YepAPI
+          A usage log of each paid call: what feature it was for, whether it worked, how long it took and what HybridAPI
           charged. It shows you your spending and helps us fix problems.
         </li>
         <li>
-          A short-term cache of YepAPI responses for your account, so repeating a lookup costs nothing until it
+          A short-term cache of HybridAPI responses for your account, so repeating a lookup costs nothing until it
           expires.
         </li>
       </ul>
@@ -169,7 +169,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Who we share it with.</strong> No one, including our analytics provider, except when you ask: for example when you export a CSV, or
           when an AI assistant you have connected to your account requests your data through the OpenSEO API or MCP
-          server. It is not sent to YepAPI or any other provider.
+          server. It is not sent to HybridAPI or any other provider.
         </li>
         <li>
           <strong>What we never do.</strong> We do not sell Google user data, use it for advertising, use it to build
@@ -200,11 +200,11 @@ export default function PrivacyPage() {
           <strong>Cloudflare</strong> provides DNS and sits in front of our sites to deliver and protect them.
         </li>
         <li>
-          <strong>YepAPI</strong> supplies the SEO data. When you run an action, the request (such as the keywords,
-          domains, URLs or AI prompts involved) is sent to YepAPI with your key, and YepAPI bills you for it. Your
-          account and payments with YepAPI are covered by{' '}
+          <strong>HybridAPI</strong> supplies the SEO data. When you run an action, the request (such as the keywords,
+          domains, URLs or AI prompts involved) is sent to HybridAPI with your key, and HybridAPI bills you for it. Your
+          account and payments with HybridAPI are covered by{' '}
           <a href={YEPAPI_URL} rel="noopener">
-            YepAPI&apos;s own policies
+            HybridAPI&apos;s own policies
           </a>
           . OpenSEO does not process payments.
         </li>
@@ -259,7 +259,7 @@ export default function PrivacyPage() {
         <li>Account data: until you delete your account.</li>
         <li>Projects and their results: until you delete the project or your account. Deleting a project deletes everything in it.</li>
         <li>Google data: until you disconnect it, delete the project or delete your account.</li>
-        <li>Sign-in sessions: 30 days. Cached YepAPI responses: until they expire, usually within days.</li>
+        <li>Sign-in sessions: 30 days. Cached HybridAPI responses: until they expire, usually within days.</li>
         <li>Server logs: a short time, after which they are rotated away.</li>
         <li>Analytics events: in PostHog until they are no longer useful. If you delete your account, we delete your analytics profile and its events too.</li>
         <li>Database backups: 14 days. Deleted data disappears from backups as they roll over.</li>
@@ -268,7 +268,7 @@ export default function PrivacyPage() {
       <h2>Security</h2>
       <p>
         Traffic to our sites is encrypted with HTTPS. Passwords are hashed, API keys and OAuth tokens are stored as
-        hashes, and YepAPI keys and Google tokens are encrypted at rest. Access to our servers is limited to the people
+        hashes, and HybridAPI keys and Google tokens are encrypted at rest. Access to our servers is limited to the people
         who run the service. No system is perfectly secure, so if you find a vulnerability, please email {mail}.
       </p>
 
@@ -285,7 +285,7 @@ export default function PrivacyPage() {
         consent you have given.
       </p>
       <ul>
-        <li>You can correct and remove most data yourself in the app: projects, saved keywords, Google connections, API keys and your YepAPI key.</li>
+        <li>You can correct and remove most data yourself in the app: projects, saved keywords, Google connections, API keys and your HybridAPI key.</li>
         <li>
           To get a copy of your data or delete your account, email {mail} from the address on your account. We reply
           within 30 days.

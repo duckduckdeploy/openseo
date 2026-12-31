@@ -7,7 +7,7 @@ describe("serpResultHost", () => {
   it("uses the real URL when there is one", () => {
     expect(serpResultHost({ url: "https://www.acme.com/a", domain: "acme.com" })).toBe("acme.com");
   });
-  it("uses YepAPI's domain for a goto link", () => {
+  it("uses HybridAPI's domain for a goto link", () => {
     expect(serpResultHost({ url: goto, domain: "www.quickcreator.io" })).toBe("quickcreator.io");
   });
   it("falls back to the breadcrumb, then a known site name", () => {

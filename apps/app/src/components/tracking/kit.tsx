@@ -95,15 +95,34 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const group = useRef<HTMLDivElement>(null);
+  const move = (index: number) => {
+    const next = options[(index + options.length) % options.length];
+    if (!next) return;
+    onChange(next.id);
+    group.current?.querySelector<HTMLButtonElement>(`[data-option="${next.id}"]`)?.focus();
+  };
+  const current = options.findIndex((option) => option.id === value);
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-line bg-sunken p-0.5">
-      {options.map((option) => (
+    <div ref={group} role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-line bg-sunken p-0.5">
+      {options.map((option, index) => (
         <button
           key={option.id}
           type="button"
           role="radio"
+          data-option={option.id}
           aria-checked={option.id === value}
+          // One tab stop for the group; the arrow keys move inside it.
+          tabIndex={index === Math.max(0, current) ? 0 : -1}
           onClick={() => onChange(option.id)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowRight" || event.key === "ArrowDown") move(index + 1);
+            else if (event.key === "ArrowLeft" || event.key === "ArrowUp") move(index - 1);
+            else if (event.key === "Home") move(0);
+            else if (event.key === "End") move(options.length - 1);
+            else return;
+            event.preventDefault();
+          }}
           className={cx("h-7 rounded-sm px-2.5 text-[13px] font-medium", option.id === value ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink")}
         >
           {option.label}

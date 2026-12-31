@@ -29,7 +29,10 @@ export function ProjectAudit({ projectId, auditId }: { projectId: string; auditI
   if (error || !project.data) return <ErrorNote error={error} />;
   const domain = project.data.domain;
   const form = formFrom(settings.data ?? null, domain);
-  const settingsCard = <SettingsCard key={settings.dataUpdatedAt} projectId={projectId} settings={settings.data ?? null} domain={domain} />;
+  const settingsCard = (
+    // Keyed on the content, not the time it was read: a background refetch must not drop unsaved edits.
+    <SettingsCard key={JSON.stringify(settings.data ?? null)} projectId={projectId} settings={settings.data ?? null} domain={domain} />
+  );
   const id = auditId ?? audits.data?.[0]?.id ?? null;
 
   if (!id) {
@@ -47,7 +50,7 @@ export function ProjectAudit({ projectId, auditId }: { projectId: string; auditI
           onStarted={(audit) => router.push(hrefOf(audit.id))}
         />
         <div className="mb-6">{settingsCard}</div>
-        <EmptyState title="No audits yet">OpenSEO crawls the site itself. YepAPI is used only for rendering JavaScript and for pages the site blocks, if you allow it, up to the cap you set.</EmptyState>
+        <EmptyState title="No audits yet">OpenSEO crawls the site itself. HybridAPI is used only for rendering JavaScript and for pages the site blocks, if you allow it, up to the cap you set.</EmptyState>
         <LighthouseCard projectId={projectId} domain={domain} />
       </>
     );

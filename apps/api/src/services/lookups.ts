@@ -39,7 +39,7 @@ export type Lookup<S extends z.ZodObject = z.ZodObject> = {
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 
-const locationCode = z.number().int().positive().optional().describe("YepAPI location code. Defaults to the project's market.");
+const locationCode = z.number().int().positive().optional().describe("HybridAPI location code. Defaults to the project's market.");
 const language = z.string().min(2).max(10).optional().describe("Language code, e.g. en. Defaults to the project's language.");
 const domain = zDomain().describe("Domain, e.g. example.com");
 const target = zTarget().describe("Domain, subdomain, or a full URL for one exact page");
@@ -263,7 +263,7 @@ export const lookups: Lookup[] = [
     estimate: (i) => est(estimateCost("/v1/seo/trends", { keywords: i.keywords })),
     run: async (yep, i, p) => {
       const res = await yep.keywords.trends({ keywords: i.keywords, location: (i.country ?? p.country).toLowerCase() });
-      // YepAPI sometimes answers with one blank point ({ date: "", values: [] }). Don't cache that as a result.
+      // HybridAPI sometimes answers with one blank point ({ date: "", values: [] }). Don't cache that as a result.
       if (!res.data.timeline?.some((point) => point.date && point.values?.length)) {
         throw new AppError(502, "upstream_empty", "Google Trends returned no data for these keywords. Try again later.");
       }
@@ -334,7 +334,7 @@ export const lookups: Lookup[] = [
     run: async (yep, i, p) => {
       const domains = [...new Set(i.domains)];
       const res = await yep.domain.traffic({ targets: domains, location: (i.country ?? p.country).toLowerCase(), language: i.language ?? p.language });
-      // Returned in the order asked, with a zero row for any domain YepAPI left out.
+      // Returned in the order asked, with a zero row for any domain HybridAPI left out.
       const byDomain = new Map((res.data.domains ?? []).map((row) => [row.domain.toLowerCase(), row]));
       const rows = domains.map((d) => byDomain.get(d) ?? { domain: d, organicKeywords: 0, organicTraffic: 0, paidKeywords: 0, paidTraffic: 0 });
       return { data: { domains: rows }, costUsd: res.costUsd };
@@ -344,7 +344,7 @@ export const lookups: Lookup[] = [
     name: "domain_keywords",
     title: "Domain keywords",
     description:
-      "Keywords a domain ranks for, with position, ranking URL, volume and estimated traffic. Filter by position range or by URL path (pathPrefix for a subfolder, exactPath for one page).",
+      "Keywords a domain ranks for, with position, ranking URL, volume and estimated traffic. Filter by position range or by URL path (pathPrefix for a subfolder, exactPath for one page). Sorted by traffic, it covers positions 1 to 20 unless you set a position range.",
     feature: "domain_overview",
     ttl: DAY,
     input: z.object({
@@ -361,10 +361,10 @@ export const lookups: Lookup[] = [
     }),
     estimate: (i) => est(estimateCost("/v1/seo/domain/keywords", { domain: i.domain, limit: i.limit })),
     run: async (yep, i, p) => {
-      // YepAPI cannot sort by traffic. Nearly all of a domain's traffic comes from keywords in the
+      // HybridAPI cannot sort by traffic. Nearly all of a domain's traffic comes from keywords in the
       // top 20, so "most traffic" asks for those by volume and ranks them by traffic here.
       const byTraffic = i.sort === "traffic:desc";
-      const maxPosition = i.maxPosition ?? (byTraffic ? 20 : undefined);
+      const maxPosition = i.maxPosition ?? (byTraffic && i.minPosition == null ? 20 : undefined);
       const filters: KeywordFilter[] = [];
       if (i.minPosition != null) filters.push({ field: "position", op: ">=", value: i.minPosition });
       if (maxPosition != null) filters.push({ field: "position", op: "<=", value: maxPosition });

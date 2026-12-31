@@ -88,7 +88,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'OpenSEO reads GA4 alongside Search Console (read-only), so you can see queries, rankings and on-site results for the same pages in one place.',
+      body: 'OpenSEO does not connect to GA4. It reads Search Console, so you can see the queries, clicks and rankings that bring people to each page, and use GA4 for what they do next.',
       href: '/features/search-console-dashboard',
       label: 'See search performance',
     },
@@ -719,7 +719,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'OpenSEO brings together Search Console and GA4 data for each page, so you can see a landing page’s queries, rankings and on-site results together.',
+      body: 'OpenSEO reads your Search Console data, so you can see each landing page’s queries, clicks and rankings together.',
       href: '/features/search-console-dashboard',
       label: 'See search performance',
     },
@@ -801,7 +801,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'OpenSEO puts Search Console and GA4 data, rank tracking and site audit health scores in one place, covering the outcome, performance and health layers.',
+      body: 'OpenSEO puts Search Console data, rank tracking and site audit health scores in one place, covering the performance and health layers.',
       href: '/features/search-console-dashboard',
       label: 'See search performance',
     },

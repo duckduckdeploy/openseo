@@ -87,7 +87,7 @@ export interface KeywordDifficultyParams {
 }
 
 export interface KeywordDifficultyData {
-  /** `difficulty` is null for a keyword YepAPI has no data for. */
+  /** `difficulty` is null for a keyword HybridAPI has no data for. */
   keywords: Array<{ keyword: string; difficulty: number | null }>;
 }
 

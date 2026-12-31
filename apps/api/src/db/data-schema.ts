@@ -51,7 +51,7 @@ export const projects = pgTable(
     domain: text("domain"),
     locationCode: integer("location_code").notNull().default(2840),
     locationName: text("location_name").notNull().default("United States"),
-    // ISO 3166-1 alpha-2, lowercase. Some YepAPI endpoints take this instead of a location code.
+    // ISO 3166-1 alpha-2, lowercase. Some HybridAPI endpoints take this instead of a location code.
     country: text("country").notNull().default("us"),
     language: text("language").notNull().default("en"),
     // Free-form notes shared with agents over MCP (goal, audience, competitors).
@@ -210,7 +210,7 @@ export const aiSettings = pgTable("ai_settings", {
   brandAliases: text("brand_aliases").array().notNull().default(sql`'{}'::text[]`),
   domain: text("domain"),
   competitors: jsonb("competitors").$type<Competitor[]>().notNull().default([]),
-  // Exact YepAPI model IDs, pinned so a version change is visible in trends.
+  // Exact HybridAPI model IDs, pinned so a version change is visible in trends.
   models: text("models").array().notNull().default(sql`'{}'::text[]`),
   webSearch: boolean("web_search").notNull().default(true),
   schedule: text("schedule").$type<Schedule>().notNull().default("weekly"),
@@ -326,7 +326,7 @@ export const audits = pgTable(
     // Kept in step with renderMode === "always" for older readers.
     renderJs: boolean("render_js").notNull().default(false),
     renderMode: text("render_mode").$type<RenderMode>().notNull().default("off"),
-    // Fetch pages the site blocks through YepAPI's residential proxies.
+    // Fetch pages the site blocks through HybridAPI's residential proxies.
     useFallback: boolean("use_fallback").notNull().default(false),
     // Rendering and fallback stop once this much has been spent; the crawl itself carries on.
     maxCostUsd: doublePrecision("max_cost_usd"),

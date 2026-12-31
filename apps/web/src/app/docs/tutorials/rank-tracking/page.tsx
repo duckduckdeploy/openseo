@@ -41,10 +41,9 @@ export default function RankTrackingTutorial() {
             you click <Ui>Check rankings now</Ui>, which you can also do any time on a scheduled one.
           </p>
         </Step>
-        <Step title="Add keywords and read the price">
+        <Step title="Add keywords">
           <p>
-            Paste up to 1,000 keywords, one per line. Under them, <strong>Price of a check</strong> shows one run and
-            one month on the schedule you picked. Then click <Ui>Create tracker</Ui>.
+            Paste up to 1,000 keywords, one per line. Then click <Ui>Create tracker</Ui>.
           </p>
         </Step>
       </Steps>
@@ -59,8 +58,8 @@ export default function RankTrackingTutorial() {
 
       <h2 id="run">Run a rank check</h2>
       <p>
-        On the tracker, click <Ui>Check rankings now</Ui> and confirm the price. Progress and spend so far are shown while it
-        runs, and you can cancel it; finished checks stay stored. If YepAPI rejects your key or your balance or monthly
+        On the tracker, click <Ui>Check rankings now</Ui> and confirm. Progress is shown while it
+        runs, and you can cancel it; finished checks stay stored. If HybridAPI rejects your key or your balance or monthly
         limit runs out, the check stops and says why.
       </p>
 
@@ -104,15 +103,14 @@ export default function RankTrackingTutorial() {
           tracker shows how much they add to it.
         </li>
         <li>
-          <strong>Settings</strong> changes devices, depth and schedule from the next run, with the new price shown as
-          you change them.
+          <strong>Settings</strong> changes devices, depth and schedule from the next run.
         </li>
         <li>
           <strong>Remove</strong> keywords you no longer care about. They stop being checked and leave the list, but
           their history is kept: add the same keyword again and it comes back with every earlier position.
         </li>
         <li>
-          <strong>Runs</strong> lists the last 20 checks with their cost and any error.
+          <strong>Runs</strong> lists the last 20 checks and any error.
         </li>
         <li>
           A new schedule&apos;s first check lands one period ahead, at a random time between 04:00 and 10:00 UTC, so

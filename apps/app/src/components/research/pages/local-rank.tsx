@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { type Column, DataTable } from "@/components/research/data-table";
 import { ExportButton, RunPrompt, ViewErrors, ViewMeta } from "@/components/research/lookup-ui";
-import { SearchBar, useChangeMarket, useMarket, useToolNav } from "@/components/research/search-bar";
+import { SearchBar, useChangeMarket, useMarket, useToolNav, useUrlText } from "@/components/research/search-bar";
 import { Skeleton } from "@/components/research/serp-overview";
 import { GridMap } from "@/components/research/grid-map";
 import { csvDate, finite, keywordParam, oneOf, slug } from "@/components/research/util";
@@ -57,6 +57,9 @@ export function LocalRank({ project }: { project: Project }) {
   const keyword = keywordParam(params.get("q"));
   const size = oneOf(params.get("size"), SIZES, "5");
   const spacing = oneOf(params.get("spacing"), SPACINGS.map(([value]) => value), "1000");
+  // Each grid is up to 49 paid searches, so a new size or distance waits for the button.
+  const [nextSize, setNextSize] = useUrlText(size);
+  const [nextSpacing, setNextSpacing] = useUrlText(spacing);
   const input = useMemo(() => inputFor(keyword, market, size, spacing), [keyword, market, size, spacing]);
   const lookup = useLookupQuery<GridData, GridInput>(project.id, "maps_grid", input);
   const lookups = [lookup] as LookupQuery<unknown>[];
@@ -120,7 +123,7 @@ export function LocalRank({ project }: { project: Project }) {
     <>
       <SearchBar
         value={keyword}
-        onSearch={(q) => nav({ q, biz: null })}
+        onSearch={(q) => nav({ q, size: nextSize === "5" ? null : nextSize, spacing: nextSpacing === "1000" ? null : nextSpacing, biz: null })}
         label="Keyword" icon={MapPinned}
         placeholder="What people search on Maps, e.g. dentist"
         market={market}
@@ -131,7 +134,7 @@ export function LocalRank({ project }: { project: Project }) {
         extra={
           <>
             <WithIcon icon={Grid3x3} className="w-[calc(50%-0.25rem)] sm:w-32">
-              <Select value={size} onChange={(event) => nav({ size: event.target.value === "5" ? null : event.target.value, biz: null })} aria-label="Grid size" className="h-11 pl-9">
+              <Select value={nextSize} onChange={(event) => setNextSize(event.target.value)} aria-label="Grid size" className="h-11 pl-9">
                 {SIZES.map((value) => (
                   <option key={value} value={value}>
                     {value} × {value}
@@ -140,7 +143,7 @@ export function LocalRank({ project }: { project: Project }) {
               </Select>
             </WithIcon>
             <WithIcon icon={MoveHorizontal} className="w-[calc(50%-0.25rem)] sm:w-40">
-              <Select value={spacing} onChange={(event) => nav({ spacing: event.target.value === "1000" ? null : event.target.value, biz: null })} aria-label="Distance between points" className="h-11 pl-9">
+              <Select value={nextSpacing} onChange={(event) => setNextSpacing(event.target.value)} aria-label="Distance between points" className="h-11 pl-9">
                 {SPACINGS.map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -151,7 +154,7 @@ export function LocalRank({ project }: { project: Project }) {
           </>
         }
       >
-        <span className="text-xs text-muted">{market.area ? `A ${size} × ${size} grid around ${marketName(market)}.` : "Pick a city or area in the field next to the country."}</span>
+        <span className="text-xs text-muted">{market.area ? `A ${nextSize} × ${nextSize} grid around ${marketName(market)}: ${Number(nextSize) ** 2} Maps searches.` : "Pick a city or area in the field next to the country."}</span>
       </SearchBar>
 
       <ViewErrors lookups={lookups} />

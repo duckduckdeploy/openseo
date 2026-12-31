@@ -7,7 +7,7 @@ const cache = new Map<number, { at: number; info: LocationInfo }>();
 const DAY = 24 * 3600_000;
 
 /**
- * Name and ISO country (lowercase) of a YepAPI location code, from the free location list.
+ * Name and ISO country (lowercase) of a HybridAPI location code, from the free location list.
  * Several endpoints take a country instead of a code, so anything that changes a market must
  * know both. Throws rather than guessing when the code cannot be found.
  */

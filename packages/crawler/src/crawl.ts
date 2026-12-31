@@ -388,6 +388,8 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
     // The /sitemap.xml guess may simply not exist; a sitemap that robots.txt or an index names should.
     for (const failure of found.failed) {
       if (failure.fromIndex || robots.sitemaps.includes(failure.url)) sitemapsFailed.push({ url: failure.url, status: failure.status });
+      // No answer, or a refusal: the site may well have one, so the URLs found elsewhere are not all of them.
+      else if (failure.status === 0 || [401, 403, 429].includes(failure.status) || failure.status >= 500) sitemapCapped = true;
     }
     if (found.capped) sitemapCapped = true;
     found.urls.forEach((loc, i) => {
@@ -432,15 +434,20 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
     await record(page);
   };
 
-  /** A redirect's destination is only read when it will become a row: not when it is crawled already or off-site. */
-  const readDestination = (finalUrl: string): boolean => {
-    const key = toKey(normalizeUrl(finalUrl, undefined, fetchNorm) ?? finalUrl);
-    return isInternal(key) && entries.get(key)?.state !== 'taken';
+  const keyOf = (url: string): string => toKey(normalizeUrl(url, undefined, fetchNorm) ?? url);
+
+  /**
+   * A redirect's destination is only read when it will become a row: not when it is crawled already
+   * or off-site. One that only rewrites the URL (say, reorders its parameters) leads to the same row.
+   */
+  const readDestination = (url: string, finalUrl: string): boolean => {
+    const key = keyOf(finalUrl);
+    return key === keyOf(url) || (isInternal(key) && entries.get(key)?.state !== 'taken');
   };
 
   const fetchPage = async (url: string): Promise<FetchOutcome> => {
     for (let attempt = 0; ; attempt++) {
-      const out = await fetchUrl(ctx, url, { wantBody: (contentType, finalUrl) => HTML_TYPE.test(contentType) && (finalUrl === url || readDestination(finalUrl)) });
+      const out = await fetchUrl(ctx, url, { wantBody: (contentType, finalUrl) => HTML_TYPE.test(contentType) && (finalUrl === url || readDestination(url, finalUrl)) });
       const status = out.error ? 0 : out.status;
       pace.record(out.responseTimeMs, status === 429 || status >= 500 || out.error?.kind === 'timeout' || out.error?.kind === 'connection');
       if (out.error) return out;
@@ -561,9 +568,15 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
       return;
     }
 
+    const finalUrl = keyOf(out.finalUrl);
+    // Both addresses count as one URL here, so the page is this row, not a redirect to itself.
+    if (!out.error && finalUrl === entry.url) {
+      await record(await buildPage(entry.url, entry.depth, entry.source, { ...out, redirectChain: [], loop: false }));
+      return;
+    }
+
     // Redirect row for the requested URL; the destination becomes its own row.
     const first = out.redirectChain[0];
-    const finalUrl = toKey(normalizeUrl(out.finalUrl, undefined, fetchNorm) ?? out.finalUrl);
     const row = blankPage(entry.url, entry.depth, entry.source);
     row.finalUrl = finalUrl;
     row.redirectChain = out.redirectChain;
@@ -667,7 +680,11 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
     // Site-level files and the plain-HTTP version, on the origin the start URL settled on.
     // Both are skipped when robots.txt keeps us off the site.
     const siteOrigin = new URL(startRowUrl).origin;
-    if (!signal?.aborted) startRobotsFound = (await getRobots(siteOrigin)).found;
+    if (!signal?.aborted) {
+      const rules = await getRobots(siteOrigin);
+      // Only an answer says the file is missing: not a timeout, nor a firewall refusing us.
+      startRobotsFound = rules.found || ![0, 401, 403].includes(rules.status) ? rules.found : undefined;
+    }
     if (!signal?.aborted && (await robotsAllows(`${siteOrigin}/llms.txt`))) {
       const llms = await fetchUrl(ctx, `${siteOrigin}/llms.txt`, { accept: 'text/plain,text/markdown,*/*;q=0.5', maxBodyBytes: LLMS_TXT_MAX_BYTES });
       if (llms.error?.kind !== 'aborted') {

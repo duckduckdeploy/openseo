@@ -390,21 +390,34 @@ export async function fetchUrl(ctx: FetchContext, url: string, request: FetchReq
   }
 }
 
+/** Found only on the challenge pages themselves. */
 const CHALLENGE_MARKERS = [
   'cf-browser-verification',
-  'challenge-platform',
   'cf-chl-',
+  '_cf_chl_opt',
   '/.well-known/sgcaptcha/',
-  'verifying you are human',
-  '<title>just a moment',
-  '<title>attention required',
-  'px-captcha',
-  'datadome',
+  '<title>just a moment...',
+  '<title>attention required! | cloudflare',
+  // Where DataDome's captcha page loads from; its ordinary tag comes from js.datadome.co.
+  'captcha-delivery.com',
 ];
+/** Also found on ordinary pages of protected sites, whose scripts mention them, so they need a near-empty page. */
+const PROTECTION_MARKERS = ['challenge-platform', 'verifying you are human', 'px-captcha'];
+/** Visible characters a challenge page stays under. */
+const CHALLENGE_MAX_TEXT = 600;
+
+function visibleTextLength(html: string): number {
+  return html
+    .replace(/<(script|style|noscript|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim().length;
+}
 
 export function looksLikeChallenge(html: string): boolean {
   const head = html.slice(0, 4000).toLowerCase();
-  return CHALLENGE_MARKERS.some((m) => head.includes(m));
+  if (CHALLENGE_MARKERS.some((m) => head.includes(m))) return true;
+  return PROTECTION_MARKERS.some((m) => head.includes(m)) && visibleTextLength(html) < CHALLENGE_MAX_TEXT;
 }
 
 export type ResponseClass = 'ok' | 'client_error' | 'server_error' | 'blocked' | 'rate_limited';

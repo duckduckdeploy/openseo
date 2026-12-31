@@ -762,7 +762,7 @@ function AiView() {
               { id: "explorer", label: "Explorer" },
             ]}
           />
-          {tab !== "explorer" && (
+          {tab !== "explorer" && tab !== "setup" && (
             <TabPanel id={tab}>
               {tab === "overview" &&
                 (state.data.prompts.length === 0 ? (
@@ -771,9 +771,12 @@ function AiView() {
                   <AiOverview projectId={projectId} webSearch={state.data.settings.webSearch} />
                 ))}
               {tab === "prompts" && <PromptsTab projectId={projectId} state={state.data} />}
-              {tab === "setup" && <SetupTab projectId={projectId} settings={state.data.settings} />}
             </TabPanel>
           )}
+          {/* Kept mounted so unsaved changes survive a visit to another tab. */}
+          <TabPanel id="setup" hidden={tab !== "setup"}>
+            <SetupTab projectId={projectId} settings={state.data.settings} />
+          </TabPanel>
           {/* Kept mounted so paid answers survive a visit to another tab. */}
           <TabPanel id="explorer" hidden={tab !== "explorer"}>
             <ExplorerTab projectId={projectId} settings={state.data.settings} />

@@ -10,7 +10,7 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], var
 
 export const metadata: Metadata = {
   title: { default: "OpenSEO", template: "%s · OpenSEO" },
-  description: "Open-source SEO workspace. Bring your own YepAPI key.",
+  description: "Open-source SEO workspace. Bring your own HybridAPI key.",
   robots: { index: false, follow: false },
 };
 

@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { db, schema } from "../src/db";
+import { dataDb, db, schema } from "../src/db";
 import { decrypt, encrypt } from "../src/lib/crypto";
 import { gscPeriods, percentileRanks, safeReturnTo, strikingDistance, totalsOf } from "../src/services/google";
+import { failSync, syncSearchConsole } from "../src/services/gsc-sync";
 import { readyUser, signUp } from "./client";
 import { harness } from "./harness";
 
@@ -193,6 +194,19 @@ describe("Search Console", () => {
     const res = await user.api.get(`/projects/${user.project.id}/search-performance`);
     expect(res.status).toBe(409);
     expect(res.body.error?.code).toBe("google_reconnect_required");
+  });
+
+  it("keeps the connection and the daily sync going through an outage at Google", async () => {
+    const user = await withSearchConsole();
+    await db
+      .update(schema.googleAccounts)
+      .set({ expiresAt: new Date(Date.now() - 1000), refreshTokenEnc: encrypt("outage") })
+      .where(eq(schema.googleAccounts.id, user.account.id));
+    const res = await user.api.get(`/projects/${user.project.id}/search-performance`);
+    expect(res.body.error?.code).toBe("google_error");
+    await failSync(user.project.id, await syncSearchConsole(user.project.id).catch((error: unknown) => error));
+    const [connection] = await dataDb.select().from(schema.gscConnections).where(eq(schema.gscConnections.projectId, user.project.id));
+    expect(connection?.nextSyncAt?.getTime()).toBeGreaterThan(Date.now());
   });
 
   it("asks to connect first, and keeps accounts and reports private", async () => {

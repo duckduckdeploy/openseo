@@ -1,6 +1,7 @@
 import catalog from "./models.json" with { type: "json" };
 
 export * from "./agent-setup";
+export * from "./language";
 export * from "./lighthouse";
 
 export type AiModel = {
@@ -8,14 +9,14 @@ export type AiModel = {
   name: string;
   provider: string;
   contextWindow: number | null;
-  /** USD per million input tokens, as listed in YepAPI's docs when this file was generated. */
+  /** USD per million input tokens, as listed in HybridAPI's docs when this file was generated. */
   inputPerM: number | null;
   outputPerM: number | null;
   /** Searches the web on every request, with or without the webSearch option. */
   searchGrounded: boolean;
 };
 
-/** Snapshot of YepAPI's chat models. The API's live list takes precedence when it can be read. */
+/** Snapshot of HybridAPI's chat models. The API's live list takes precedence when it can be read. */
 export const MODEL_CATALOG: AiModel[] = catalog;
 
 /**
@@ -34,7 +35,7 @@ export const CURATED_MODELS: { id: string; assistant: string; default: boolean }
 
 /**
  * How many Google results a rank check reads: 20, 50 or 100 (the default, like most rank trackers).
- * YepAPI bills $0.01 per 10, so a check costs $0.02, $0.05 or $0.10. SERP features count toward the
+ * HybridAPI bills $0.01 per 10, so a check costs $0.02, $0.05 or $0.10. SERP features count toward the
  * depth, so a 20-result check usually covers 15 to 18 organic positions.
  */
 export const RANK_DEPTHS = [20, 50, 100] as const;

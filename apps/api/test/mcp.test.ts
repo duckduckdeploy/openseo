@@ -98,6 +98,15 @@ describe("MCP server", () => {
     expect(tooLow.isError).toBe(true);
   });
 
+  it("starts a free audit without max_cost_usd, whatever the project's saved settings pay for", async () => {
+    const { call, api, project } = await agent();
+    await api.ok("PUT", `/projects/${project.id}/audit-settings`, { renderMode: "auto", useFallback: true, maxCostUsd: null });
+    const priced = await call("start_site_audit", { project_id: project.id, start_url: "https://example.com", dry_run: true });
+    expect(priced.json).toMatchObject({ estimate: { max: 0 } });
+    const started = await call("start_site_audit", { project_id: project.id, start_url: "https://example.com" });
+    expect(started.json).toMatchObject({ renderMode: "off", useFallback: false });
+  });
+
   it("creates rank trackers as manual unless a schedule is asked for", async () => {
     const { call } = await agent();
     const created = await call("create_rank_tracker", { domain: "acme.com", location_code: 2840, location_name: "United States", keywords: ["plumber"] });
@@ -156,7 +165,7 @@ describe("MCP server", () => {
   it("creates a project in another market with the right country", async () => {
     const { call } = await agent();
     const created = await call("create_project", { name: "DE", location_code: 2276 });
-    expect(created.json).toMatchObject({ country: "de", locationName: "Germany" });
+    expect(created.json).toMatchObject({ country: "de", locationName: "Germany", language: "de" });
   });
 
   it("ships skills and a plugin that only name tools that exist", async () => {

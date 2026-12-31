@@ -63,6 +63,8 @@ services:
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env (32+ random characters)}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in .env (openssl rand -base64 32)}
       API_PORT: "4100"
+      # With a domain, Caddy (below) sets x-real-ip. Another proxy in front of it: set your own in .env.
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-${OPENSEO_DOMAIN:+x-real-ip}}
     ports:
       - "${API_BIND:-127.0.0.1}:4100:4100"
     healthcheck:

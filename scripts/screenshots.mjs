@@ -2,9 +2,9 @@
 //
 //   SHOT_EMAIL=you@example.com SHOT_PASSWORD=... node scripts/screenshots.mjs [name ...]
 //
-// Needs the app and API running locally (pnpm dev) with a signed-up account that has a YepAPI
+// Needs the app and API running locally (pnpm dev) with a signed-up account that has a HybridAPI
 // key, and Chrome or Edge installed (set CHROME_PATH if it is somewhere unusual). Each view runs
-// real lookups the first time, so a full run spends a few dollars of YepAPI credit; repeats are
+// real lookups the first time, so a full run spends a few dollars of HybridAPI credit; repeats are
 // served from the cache. Pass shot names to retake only those.
 
 import { spawn } from 'node:child_process';
@@ -288,7 +288,7 @@ const HELPERS = `
 
 // Hides what is private to the account (its balance and email) and the dev-only Next badge.
 const PRIVATE_CSS = `
-  section[aria-label="YepAPI balance"], nextjs-portal { display: none !important; }
+  section[aria-label="HybridAPI balance"], nextjs-portal { display: none !important; }
   aside p.font-mono.truncate { visibility: hidden !important; }
 `;
 
@@ -329,7 +329,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function signIn() {
   const email = process.env.SHOT_EMAIL;
   const password = process.env.SHOT_PASSWORD;
-  if (!email || !password) throw new Error('Set SHOT_EMAIL and SHOT_PASSWORD for an account with a YepAPI key.');
+  if (!email || !password) throw new Error('Set SHOT_EMAIL and SHOT_PASSWORD for an account with a HybridAPI key.');
   const res = await fetch(`${APP}/api/auth/sign-in/email`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: APP },

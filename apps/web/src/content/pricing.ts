@@ -2,7 +2,7 @@ export interface PriceRow {
   action: string;
   /** What one call returns or covers. */
   unit: string;
-  /** YepAPI's price at the time of writing. */
+  /** HybridAPI's price at the time of writing. */
   price: string;
   /** The tool or feature page this action belongs to. */
   href: string;
@@ -30,7 +30,7 @@ export interface CreditExample {
   detail: string;
 }
 
-/** What the $5 in free credits on a new YepAPI account covers. Each line is an alternative, not a bundle. */
+/** What the $5 in free credits on a new HybridAPI account covers. Each line is an alternative, not a bundle. */
 export const creditExamples: CreditExample[] = [
   { amount: 'about 250', what: 'rank checks of the top 20', detail: 'at $0.02 each' },
   { amount: 'about 60', what: 'keyword research runs', detail: '150 results each, about $0.08' },
@@ -47,7 +47,7 @@ export const pricingFaqs: Faq[] = [
     question: 'Is OpenSEO free?',
     answer: [
       'Yes. The hosted app at openseo.gg costs nothing and every feature is unlimited today. The self-hosted version is free for good: open source under the MIT licence, with every feature unlocked.',
-      'What costs money is search data, such as keyword volumes, rankings and backlinks. You pay per lookup at YepAPI’s price, every call is listed with its cost in Settings and usage, and a monthly limit caps what you spend. A quiet month costs very little.',
+      'What costs money is search data, such as keyword volumes, rankings and backlinks. You pay per lookup at HybridAPI’s price, every call is listed with its cost in Settings and usage, and a monthly limit caps what you spend. A quiet month costs very little.',
     ],
   },
   {
@@ -66,7 +66,7 @@ export const pricingFaqs: Faq[] = [
   {
     question: 'Who do I pay for data?',
     answer: [
-      'The data provider, YepAPI, directly. You add your own key during account setup, and each lookup is billed to it at their pay-per-call price. OpenSEO never handles that payment.',
+      'The data provider, HybridAPI, directly. You add your own key during account setup, and each lookup is billed to it at their pay-per-call price. OpenSEO never handles that payment.',
     ],
   },
   {
@@ -80,7 +80,7 @@ export const pricingFaqs: Faq[] = [
     question: 'What happens when my credits run out?',
     answer: [
       'Lookups that need search data stop until you add credit with the data provider. Everything else, including the crawler, audits and your saved work, keeps working.',
-      'For a limited time, new YepAPI accounts start with $5 in free credit. After that you add credit whenever you want to keep going.',
+      'For a limited time, new HybridAPI accounts start with $5 in free credit. After that you add credit whenever you want to keep going.',
     ],
   },
   {

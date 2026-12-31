@@ -1,3 +1,4 @@
+import { AUDIT_PAGES } from './features';
 import type { Faq } from './pricing';
 
 /**
@@ -36,7 +37,7 @@ export const openSourceTools: OpenSourceTool[] = [
     licence: 'MIT',
     what: 'Full suite: keywords, rank tracking, backlinks, site audit, AI visibility, local, Search Console',
     runs: 'Docker, or hosted at openseo.gg',
-    data: 'Own crawler; your Search Console; search data per lookup through YepAPI',
+    data: 'Own crawler; your Search Console; search data per lookup through HybridAPI',
     activity: 'Active, October 2026',
     summary:
       'Ours. An all-in-one SEO suite you can self-host with one Docker compose file: keyword research, rank tracking to the top 20, 50 or 100, backlinks and link gap, a site audit with Lighthouse, AI visibility across 120+ models, geo-grid local rankings and Search Console reports, with an MCP server and REST API for AI agents.',
@@ -280,7 +281,7 @@ export const openSourceFaqs: Faq[] = [
   {
     question: 'Is there a free open-source alternative to Screaming Frog?',
     answer: [
-      'For most audits, yes: SEOnaut, LibreCrawl and SiteOne Crawler crawl your site and report issues, and OpenSEO’s site audit crawls up to 5,000 pages with a health score. Screaming Frog still goes deeper on custom extraction and very large sites.',
+      `For most audits, yes: SEOnaut, LibreCrawl and SiteOne Crawler crawl your site and report issues, and OpenSEO’s site audit crawls up to ${AUDIT_PAGES} pages with a health score. Screaming Frog still goes deeper on custom extraction and very large sites.`,
     ],
   },
 ];

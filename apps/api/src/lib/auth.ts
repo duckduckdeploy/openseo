@@ -38,6 +38,7 @@ export const auth = betterAuth({
     },
   },
   // Sign-in rate limits key on the visitor's address. Behind an edge proxy that is the header it
-  // sets (CLIENT_IP_HEADER); without one, every visitor would share a single bucket.
+  // sets (CLIENT_IP_HEADER). Without one better-auth reads X-Forwarded-For, which a visitor who
+  // reaches the app directly can write themselves, so an install open to others needs a proxy.
   ...(env.CLIENT_IP_HEADER ? { advanced: { ipAddress: { ipAddressHeaders: [env.CLIENT_IP_HEADER.toLowerCase()] } } } : {}),
 });

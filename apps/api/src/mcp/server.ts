@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { resolveUser } from "../lib/context";
+import { aiOverviewSources } from "../lib/serp";
 import { estimateAudit, MAX_AUDIT_PAGES } from "../services/audit";
 import { issuer, SCOPE } from "../services/oauth";
 import { estimateGrid } from "../services/geogrid";
@@ -18,7 +19,7 @@ const projectId = z.string().uuid().optional().describe("Project ID from list_pr
 const maxCost = z
   .number()
   .positive()
-  .describe("Spending ceiling in USD for this call, agreed with the user. The call is refused if its worst-case price is higher. Spend comes from the user's own YepAPI balance.");
+  .describe("Spending ceiling in USD for this call, agreed with the user. The call is refused if its worst-case price is higher. Spend comes from the user's own HybridAPI balance.");
 
 const COORDINATE_KEY = /^(lat|lng|latitude|longitude|centerLat|centerLng)$/;
 /** Provider floats come with 15 digits (traffic 374938.47578718886, competition 0.25999999046325684). Coordinates keep theirs. */
@@ -53,9 +54,8 @@ function serpRow(row: Json): Json {
   if (data.isFeaturedSnippet) base.featuredSnippet = true;
   if (row.type === "aiOverview") {
     const items = rows(data.items);
-    const sources = new Map<string, Json>();
-    for (const ref of items.flatMap((item) => rows(item.references))) if (typeof ref.url === "string") sources.set(ref.url, pick(ref, ["title", "url", "domain"]));
-    return { ...base, text: items.map((item) => [item.title, item.text].filter(Boolean).join(": ")).join("\n\n"), sources: [...sources.values()] };
+    const sources = aiOverviewSources(row as unknown as Parameters<typeof aiOverviewSources>[0]).map((source) => pick(source, ["title", "url", "domain"]));
+    return { ...base, text: items.map((item) => [item.title, item.text].filter(Boolean).join(": ")).join("\n\n"), sources };
   }
   // Videos, People Also Ask, related searches…: a list of strings or small objects.
   if (Array.isArray(data.items)) {
@@ -160,7 +160,7 @@ function buildServer(app: FastifyInstance, authorization: string): McpServer {
     { name: "openseo", version: "0.1.0" },
     {
       instructions:
-        "OpenSEO gives you SEO data and tracking for the user's projects. Paid tools spend the user's own YepAPI credits: state the price before you run them, pass max_cost_usd, and prefer dry_run to check a price. Results are cached, so repeating a lookup is free until the cache expires. Start with list_projects.",
+        "OpenSEO gives you SEO data and tracking for the user's projects. Paid tools spend the user's own HybridAPI credits: state the price before you run them, pass max_cost_usd, and prefer dry_run to check a price. Results are cached, so repeating a lookup is free until the cache expires. Start with list_projects.",
     },
   );
 
@@ -205,11 +205,11 @@ function buildServer(app: FastifyInstance, authorization: string): McpServer {
   }
 
   // ── Account and projects ────────────────────────────────────────────────
-  tool("whoami", "The signed-in user and whether a YepAPI key is connected.", {}, () => rest("GET", "/me"), true);
-  tool("get_balance", "Remaining YepAPI balance for the user's key, whether auto top-up is on, and this month's paid calls, spend and monthly limit. Free.", {}, () => rest("GET", "/balance"), true);
+  tool("whoami", "The signed-in user and whether a HybridAPI key is connected.", {}, () => rest("GET", "/me"), true);
+  tool("get_balance", "Remaining HybridAPI balance for the user's key, whether auto top-up is on, and this month's paid calls, spend and monthly limit. Free.", {}, () => rest("GET", "/balance"), true);
   tool(
     "get_usage",
-    "What OpenSEO has spent with the user's YepAPI key this month, by feature and by day, with the 10 latest calls. Free.",
+    "What OpenSEO has spent with the user's HybridAPI key this month, by feature and by day, with the 10 latest calls. Free.",
     {},
     async () => {
       // The REST answer lists the last 50 calls with row ids and timings, which an agent can't act on.
@@ -489,7 +489,7 @@ function buildServer(app: FastifyInstance, authorization: string): McpServer {
   // ── Site audit ──────────────────────────────────────────────────────────
   tool(
     "start_site_audit",
-    "Crawl a site and check it for 100+ technical SEO issues (status codes, redirects, broken links, canonicals, sitemaps, hreflang, structured data, AI crawler access). The crawl is free. Paid help from YepAPI is optional: render_mode \"auto\" renders only pages that are empty without JavaScript and \"always\" renders every page ($0.02 a page); use_fallback fetches pages the site blocks through residential proxies ($0.03 a page). Paid help needs max_cost_usd, which caps the audit's spending. Background job; poll get_site_audit.",
+    "Crawl a site and check it for 100+ technical SEO issues (status codes, redirects, broken links, canonicals, sitemaps, hreflang, structured data, AI crawler access). The crawl is free. Paid help from HybridAPI is optional: render_mode \"auto\" renders only pages that are empty without JavaScript and \"always\" renders every page ($0.02 a page); use_fallback fetches pages the site blocks through residential proxies ($0.03 a page). Paid help needs max_cost_usd, which caps the audit's spending: without it the audit is a free, plain crawl even if the project's saved settings render pages. Background job; poll get_site_audit.",
     {
       project_id: projectId,
       start_url: z.string().optional().describe("Defaults to the project's website"),
@@ -501,8 +501,11 @@ function buildServer(app: FastifyInstance, authorization: string): McpServer {
       dry_run: dryRun,
     },
     async (a) => {
-      const renderMode = a.render_mode ?? (a.render_js ? "always" : undefined);
-      const body = { startUrl: a.start_url, maxPages: a.max_pages, renderMode, useFallback: a.use_fallback, maxCostUsd: a.max_cost_usd };
+      // Without a cap nothing may be spent, so the project's saved settings must not turn paid help on.
+      const capped = a.max_cost_usd != null;
+      const renderMode = a.render_mode ?? (a.render_js ? "always" : capped ? undefined : "off");
+      const useFallback = a.use_fallback ?? (capped ? undefined : false);
+      const body = { startUrl: a.start_url, maxPages: a.max_pages, renderMode, useFallback, maxCostUsd: a.max_cost_usd };
       const path = `/projects/${await resolveProject(a.project_id)}/audits`;
       if (a.dry_run) return rest("POST", `${path}?dryRun=1`, body);
       if (((renderMode && renderMode !== "off") || a.use_fallback) && a.max_cost_usd == null) {

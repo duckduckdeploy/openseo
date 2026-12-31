@@ -1,4 +1,4 @@
-/** Codes documented by YepAPI. */
+/** Codes documented by HybridAPI. */
 export type YepApiServerErrorCode =
   | 'INVALID_API_KEY'
   | 'REVOKED_API_KEY'
@@ -42,7 +42,7 @@ export interface YepApiErrorInit {
   upstream?: { status?: number; message?: string };
   retryAfterMs?: number;
   attempts?: number;
-  /** False when the connection failed before the request could reach YepAPI. */
+  /** False when the connection failed before the request could reach HybridAPI. */
   requestSent?: boolean;
   cause?: unknown;
 }
@@ -57,7 +57,7 @@ export class YepApiError extends Error {
   readonly upstream?: { status?: number; message?: string };
   readonly retryAfterMs?: number;
   /**
-   * False when the request never reached YepAPI (connection refused, DNS, unreachable, or the
+   * False when the request never reached HybridAPI (connection refused, DNS, unreachable, or the
    * caller aborted between attempts), so nothing can have been billed. Undefined when that
    * cannot be known.
    */
@@ -86,7 +86,7 @@ export class YepApiError extends Error {
   }
 
   /**
-   * 403 `ACCOUNT_FROZEN`: account frozen pending a billing review. A bare 403 without a YepAPI
+   * 403 `ACCOUNT_FROZEN`: account frozen pending a billing review. A bare 403 without a HybridAPI
    * error envelope (for example a Cloudflare/WAF HTML page, code `HTTP_403`) does not count.
    */
   get isAccountFrozen(): boolean {
@@ -141,11 +141,18 @@ export class YepApiError extends Error {
 
   /**
    * True when retrying a paid call cannot bill twice: a 429 (refused before any work) or a
-   * connection that failed before the request was sent. A 5xx or a connection lost mid-call
-   * may have been billed already, so paid calls are not retried on those.
+   * connection that failed before the request was sent. HybridAPI does not bill a 5xx, but one can
+   * also come from a gateway in front of a call that did finish, and a connection lost mid-call
+   * says nothing either way, so paid calls are not retried on those.
    */
   get isRetryableWhenBilled(): boolean {
     return this.isRateLimited || (this.isNetworkError && this.requestSent === false);
+  }
+
+  /** True when nothing says whether the call finished, so it may have been billed. An error answer never is. */
+  get isOutcomeUnknown(): boolean {
+    if (this.isTimeout || this.code === 'INVALID_RESPONSE') return true;
+    return (this.isAborted || this.isNetworkError) && this.requestSent !== false;
   }
 
   get kind(): YepApiErrorKind {

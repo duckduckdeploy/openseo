@@ -1,4 +1,4 @@
-import { zDomainOrNull } from "@openseo/shared";
+import { languageFor, zDomainOrNull } from "@openseo/shared";
 import { and, desc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -41,9 +41,10 @@ export async function projectRoutes(app: FastifyInstance) {
   app.post("/projects", async (request, reply) => {
     const user = await requireUser(request);
     const input = parse(projectInput, request.body);
+    const market = { ...input, ...(await marketFields(input)) };
     const [project] = await dataDb
       .insert(schema.projects)
-      .values({ ...input, ...(await marketFields(input)), domain: input.domain ? toDomain(input.domain) : null, userId: user.id })
+      .values({ ...market, language: market.language ?? languageFor(market.country ?? "us"), domain: input.domain ? toDomain(input.domain) : null, userId: user.id })
       .returning();
     return reply.status(201).send({ ok: true, data: project });
   });

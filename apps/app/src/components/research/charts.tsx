@@ -151,7 +151,7 @@ export function NewLostBars({ history, newKey, lostKey, title }: { history: Back
   );
 }
 
-/** Monthly search volume of one keyword, every month YepAPI has. */
+/** Monthly search volume of one keyword, every month HybridAPI has. */
 export function VolumeTrend({ trend }: { trend: { month: string; volume: number }[] }) {
   const data = chronological(trend).map((point) => ({ month: monthLabel(point.month), value: point.volume }));
   const peak = data.reduce<{ month: string; value: number } | null>((best, point) => (!best || point.value > best.value ? point : best), null);

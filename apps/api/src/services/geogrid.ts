@@ -116,9 +116,11 @@ export async function processGrid(gridId: string) {
   // The figures are kept whatever happened; the status only moves on from "running", so a
   // cancel (or a cleanup) that landed meanwhile is not overwritten.
   await dataDb.update(schema.geoGrids).set(stats).where(eq(schema.geoGrids.id, gridId));
-  await dataDb
+  const status = fatal ? "failed" : "completed";
+  const [finished] = await dataDb
     .update(schema.geoGrids)
-    .set({ status: fatal ? "failed" : "completed", error: fatal, finishedAt: new Date() })
-    .where(and(eq(schema.geoGrids.id, gridId), eq(schema.geoGrids.status, "running")));
-  track(project.userId, "geo_grid_finished", { project_id: project.id, status: fatal ? "failed" : "completed", points: stored.length, found_in: stats.foundIn, error: fatal });
+    .set({ status, error: fatal, finishedAt: new Date() })
+    .where(and(eq(schema.geoGrids.id, gridId), eq(schema.geoGrids.status, "running")))
+    .returning({ id: schema.geoGrids.id });
+  track(project.userId, "geo_grid_finished", { project_id: project.id, status: finished ? status : "cancelled", points: stored.length, found_in: stats.foundIn, error: fatal });
 }

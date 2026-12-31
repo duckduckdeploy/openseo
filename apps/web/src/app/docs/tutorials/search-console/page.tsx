@@ -15,7 +15,7 @@ export default function SearchConsoleTutorial() {
       <p>
         Search Console is the one source of search data that comes from Google itself: the queries people typed, how
         often you appeared, where, and how often they clicked. OpenSEO syncs your Search Console data daily, and
-        nothing here spends from your YepAPI balance.
+        nothing here spends from your HybridAPI balance.
       </p>
 
       <h2 id="connect">Connect Google Search Console</h2>

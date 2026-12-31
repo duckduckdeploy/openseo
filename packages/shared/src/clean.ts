@@ -6,7 +6,7 @@ import { z } from "zod";
  * the MCP server behave the same), and the app uses it to preview what will be sent.
  *
  * Pasted text brings in zero-width characters, non-breaking spaces, smart quotes, list bullets,
- * trailing commas, "https//" typos and paths on a domain. Left in, YepAPI either rejects them,
+ * trailing commas, "https//" typos and paths on a domain. Left in, HybridAPI either rejects them,
  * answers with an upstream error, or quietly skips the keyword.
  */
 

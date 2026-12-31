@@ -219,7 +219,7 @@ export async function decide(id: string, userId: string, approve: boolean): Prom
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 
-async function issueTokens(clientId: string, userId: string, scope: string) {
+async function issueTokens(clientId: string, userId: string, scope: string, connectedAt?: Date) {
   const access = token("oseo_at_");
   const refresh = token("oseo_rt_");
   const now = Date.now();
@@ -231,6 +231,7 @@ async function issueTokens(clientId: string, userId: string, scope: string) {
     refreshHash: sha256(refresh),
     accessExpiresAt: new Date(now + ACCESS_TTL_S * 1000),
     refreshExpiresAt: new Date(now + REFRESH_TTL_S * 1000),
+    ...(connectedAt ? { createdAt: connectedAt } : {}),
   });
   return { access_token: access, token_type: "Bearer", expires_in: ACCESS_TTL_S, refresh_token: refresh, scope };
 }
@@ -273,7 +274,8 @@ export async function exchange(params: Record<string, unknown>) {
       .where(and(eq(schema.oauthTokens.id, row.id), isNull(schema.oauthTokens.revokedAt)))
       .returning({ id: schema.oauthTokens.id });
     if (!claimed) throw new OAuthError("invalid_grant", "The refresh token was just used");
-    return issueTokens(row.clientId, row.userId, row.scope);
+    // The new pair keeps the date the app was connected, which Settings shows.
+    return issueTokens(row.clientId, row.userId, row.scope, row.createdAt);
   }
 
   throw new OAuthError("unsupported_grant_type", "Use authorization_code or refresh_token");

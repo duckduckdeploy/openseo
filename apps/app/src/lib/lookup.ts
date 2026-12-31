@@ -11,7 +11,7 @@ export type LookupResult<T> = { name: string; estimate: Estimate; data: T; costU
 /**
  * Runs a paid lookup on demand: POST /projects/:id/lookups/:name in a project, or
  * POST /lookups/:name with the market in the query for the standalone tools (see scope.ts).
- * Nothing is fetched until `run` is called: lookups spend the user's YepAPI credits, so they
+ * Nothing is fetched until `run` is called: lookups spend the user's HybridAPI credits, so they
  * must follow an explicit action. A repeat of the same input is served from the server cache
  * for free; pass { refresh: true } to pay for fresh data.
  */

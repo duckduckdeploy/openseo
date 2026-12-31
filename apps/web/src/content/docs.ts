@@ -23,7 +23,7 @@ export const docPages: DocPage[] = [
     title: 'Getting started',
     h1: 'Getting started with OpenSEO',
     seoTitle: 'Getting Started with OpenSEO',
-    description: 'Get started with OpenSEO: create a YepAPI account, paste your key, run your first keyword research and set a monthly spending limit.',
+    description: 'Get started with OpenSEO: create a HybridAPI account, paste your key, run your first keyword research and set a monthly spending limit.',
     section: 'Start here',
   },
   {

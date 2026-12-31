@@ -440,7 +440,7 @@ export const tools: ResearchTool[] = [
     costNote: '',
     free: {
       line: 'Free: the crawl runs on our own crawler, not on paid lookups.',
-      lede: 'The crawl runs on our own crawler, so it costs nothing. In a project, you can also render JavaScript pages and fetch pages behind bot protection through YepAPI, only for the pages that need it and up to a cap you set.',
+      lede: 'The crawl runs on our own crawler, so it costs nothing. In a project, you can also render JavaScript pages and fetch pages behind bot protection through HybridAPI, only for the pages that need it and up to a cap you set.',
     },
     faqs: [
       {
@@ -458,7 +458,7 @@ export const tools: ResearchTool[] = [
       {
         question: 'Can it crawl a site that blocks bots?',
         answer: [
-          'It identifies itself and respects robots.txt. When a site blocks it anyway, the report says which pages were blocked. In a project, the audit can fetch those pages through YepAPI’s proxies, at $0.03 a page.',
+          'It identifies itself and respects robots.txt. When a site blocks it anyway, the report says which pages were blocked. In a project, the audit can fetch those pages through HybridAPI’s proxies, at $0.03 a page.',
         ],
       },
       {

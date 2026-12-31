@@ -64,7 +64,7 @@ describe("Google goto redirect links", () => {
     data,
   });
 
-  it("finds the tracked site through YepAPI's domain, not the google.com URL", () => {
+  it("finds the tracked site through HybridAPI's domain, not the google.com URL", () => {
     const parsed = parseSerp(serp([goto("rival.com"), goto("www.acme.com")]), "acme.com", 10);
     expect(parsed.position).toBe(2);
     expect(parsed.competitors.map((c) => c.domain)).toEqual(["rival.com"]);

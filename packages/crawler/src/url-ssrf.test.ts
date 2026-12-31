@@ -57,6 +57,17 @@ describe('matchesPattern', () => {
     expect(matchesPattern('https://example.com/a?page=2', '*page=*')).toBe(true);
     expect(matchesPattern('https://example.com/a', 'https://example.com/*')).toBe(true);
     expect(matchesPattern('https://example.com/a.pdf', /\.pdf$/)).toBe(true);
+    expect(matchesPattern('https://example.com/a/b/c', '/a/*/c')).toBe(true);
+    expect(matchesPattern('https://example.com/ab', '/ab*b')).toBe(false);
+    expect(matchesPattern('https://example.com/a', '/a')).toBe(true);
+    expect(matchesPattern('https://example.com/a/b', '/a')).toBe(false);
+    expect(matchesPattern('https://example.com/a.b', '/a?b')).toBe(false);
+  });
+
+  it('stays fast on a pattern full of wildcards', () => {
+    const started = performance.now();
+    expect(matchesPattern(`https://example.com/${'a'.repeat(2000)}`, `${'*a'.repeat(140)}*b`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });
 

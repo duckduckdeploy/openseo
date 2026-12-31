@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { dataDb, schema } from "../src/db";
-import { processAudit, withoutNul } from "../src/services/audit";
+import { withoutNul } from "../src/lib/strip-nul";
+import { processAudit } from "../src/services/audit";
 import { processGrid } from "../src/services/geogrid";
 import { readyUser } from "./client";
 import { harness } from "./harness";

@@ -189,7 +189,7 @@ export async function rankRoutes(app: FastifyInstance) {
     return { ok: true, data: updated };
   });
 
-  // Starts a check of every keyword. Billed to the user's YepAPI key as each result arrives.
+  // Starts a check of every keyword. Billed to the user's HybridAPI key as each result arrives.
   // Optional { maxCostUsd }: refused if the run's price, counted just before it starts, is higher.
   app.post<{ Params: { trackerId: string } }>("/trackers/:trackerId/runs", async (request, reply) => {
     const user = await requireUser(request);

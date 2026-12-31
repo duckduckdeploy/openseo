@@ -5,7 +5,7 @@
  * - The token endpoint accepts any code. The account it signs in comes from the code:
  *   "code:<sub>:<email>". A code containing "noscope" grants only openid and email; one
  *   containing "norefresh" gets no refresh token, as on a repeat grant.
- * - Refresh tokens work unless they are "revoked".
+ * - Refresh tokens work unless they are "revoked", or "outage" for a server error.
  * - A code containing "readonly" grants read-only Search Console, as grants made before full
  *   access was asked for.
  * - URL inspection says "Crawled - currently not indexed" for URLs containing "not-indexed".
@@ -103,6 +103,7 @@ export async function startFakeGoogle(port = 0): Promise<FakeGoogle> {
         }
         if (body.grant_type === "refresh_token") {
           if (body.refresh_token === "revoked") return send(400, { error: "invalid_grant" });
+          if (body.refresh_token === "outage") return send(503, {});
           return send(200, { access_token: `at-${++issued}`, expires_in: 3599, scope: "", token_type: "Bearer" });
         }
         return send(400, { error: "unsupported_grant_type" });

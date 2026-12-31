@@ -12,7 +12,7 @@ import { Button } from "./ui";
 const QUIET_MS = 5 * 60_000;
 
 /**
- * The prompt shown when a lookup fails because the YepAPI balance is empty. Mounted once in the
+ * The prompt shown when a lookup fails because the HybridAPI balance is empty. Mounted once in the
  * shell; any request answered with `yepapi_no_credits` opens it (see lib/credits.ts).
  */
 export function OutOfCreditsDialog() {
@@ -74,7 +74,7 @@ export function OutOfCreditsDialog() {
           <div className="flex items-start justify-between gap-3">
             <h2 id={titleId} className="flex items-center gap-2 font-display text-base font-semibold">
               <Wallet className="size-4 text-neg" aria-hidden />
-              Your YepAPI credit has run out
+              Your HybridAPI credit has run out
             </h2>
             <button type="button" onClick={close} aria-label="Close" className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-muted hover:bg-sunken hover:text-ink">
               <X className="size-4" aria-hidden />
@@ -82,11 +82,11 @@ export function OutOfCreditsDialog() {
           </div>
           <div className="space-y-2 text-[13px] text-muted">
             <p>
-              OpenSEO runs every lookup on your own YepAPI account, and its balance is used up. That includes the free credit new YepAPI accounts start with.
+              OpenSEO runs every lookup on your own HybridAPI account, and its balance is used up. That includes the free credit new HybridAPI accounts start with.
             </p>
-            <p>Top up your YepAPI balance to keep using the tools. Scheduled checks will fail until you do. The calls that failed were not charged.</p>
+            <p>Top up your HybridAPI balance to keep using the tools. Scheduled checks will fail until you do. The calls that failed were not charged.</p>
           </div>
-          {stillEmpty && <p className="text-[13px] text-neg">YepAPI still reports an empty balance. A top-up can take a minute to show.</p>}
+          {stillEmpty && <p className="text-[13px] text-neg">HybridAPI still reports an empty balance. A top-up can take a minute to show.</p>}
           <div className="flex flex-wrap justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => void recheck()} loading={balance.isFetching}>
               I&apos;ve topped up
@@ -97,7 +97,7 @@ export function OutOfCreditsDialog() {
               rel="noreferrer"
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-accent bg-accent px-3.5 text-sm font-medium text-accent-fg shadow-card hover:border-accent-hover hover:bg-accent-hover"
             >
-              Top up on YepAPI <ExternalLink className="size-3.5" aria-hidden />
+              Top up on HybridAPI <ExternalLink className="size-3.5" aria-hidden />
             </a>
           </div>
         </div>

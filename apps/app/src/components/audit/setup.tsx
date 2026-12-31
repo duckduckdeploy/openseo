@@ -109,8 +109,8 @@ export function AuditFields({
             {form.renderMode === "off"
               ? "Pages are read as their HTML arrives, the way most AI crawlers read them."
               : form.renderMode === "auto"
-                ? "Pages whose HTML is an empty app shell are rendered in a browser through YepAPI."
-                : `Every page is rendered through YepAPI, up to ${MAX_RENDERED} pages.`}
+                ? "Pages whose HTML is an empty app shell are rendered in a browser through HybridAPI."
+                : `Every page is rendered through HybridAPI, up to ${MAX_RENDERED} pages.`}
           </p>
         </div>
       )}
@@ -118,7 +118,7 @@ export function AuditFields({
         <div className="sm:col-span-2">
           <Check checked={form.useFallback} onChange={(value) => set("useFallback", value)}>
             <span className="font-medium">Get past blocks</span>
-            <span className="block text-xs text-muted">When the site's firewall or bot protection refuses the crawler, fetch that page through YepAPI's residential proxies. Status codes still come from the direct request.</span>
+            <span className="block text-xs text-muted">When the site's firewall or bot protection refuses the crawler, fetch that page through HybridAPI's residential proxies. Status codes still come from the direct request.</span>
           </Check>
         </div>
       )}
@@ -197,7 +197,7 @@ export function StartAudit({
         title={title}
         description={
           paidOptions
-            ? "OpenSEO crawls the site itself, politely and following robots.txt. YepAPI is used only for rendering and blocked pages, if you allow it."
+            ? "OpenSEO crawls the site itself, politely and following robots.txt. HybridAPI is used only for rendering and blocked pages, if you allow it."
             : "OpenSEO crawls the site itself, politely and following robots.txt."
         }
       />
@@ -225,7 +225,7 @@ export function StartAudit({
       </form>
       <ConfirmDialog open={confirming} onClose={() => setConfirming(false)} onConfirm={() => start.mutate()} title="Start the crawl?" confirmLabel="Start crawl" pending={start.isPending} error={start.error}>
         <p>
-          Rendering and unblocking go through YepAPI for the pages that need them{current.maxCostUsd.trim() !== "" ? ", and stop at your spending cap" : ""}.
+          Rendering and unblocking go through HybridAPI for the pages that need them{current.maxCostUsd.trim() !== "" ? ", and stop at your spending cap" : ""}.
         </p>
       </ConfirmDialog>
     </Card>

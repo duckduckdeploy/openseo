@@ -28,7 +28,7 @@ const listQuery = z.object({
   tag: z.string().trim().max(40).optional(),
   sort: z.enum(["keyword", "volume", "cpc", "difficulty", "createdAt"]).default("volume"),
   order: z.enum(["asc", "desc"]).default("desc"),
-  limit: z.coerce.number().int().min(1).max(500).default(100),
+  limit: z.coerce.number().int().min(1).max(1000).default(100),
   offset: z.coerce.number().int().min(0).default(0),
 });
 

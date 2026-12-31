@@ -6,6 +6,9 @@ import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dataDb, schema } from "../src/db";
 import { processAudit, resumeInterruptedAudits } from "../src/services/audit";
+import { csvLine } from "../src/services/audit-export";
+// Registers the scheduler.tick handler with the recording queue.
+import "../src/jobs/scheduler";
 import { APP_ORIGIN, getApp, readyUser } from "./client";
 import { harness } from "./harness";
 
@@ -107,7 +110,7 @@ describe("site audit end to end", () => {
     expect(audit.summary.aiDiscoverability.bots.find((b: { token: string }) => b.token === "GPTBot")).toMatchObject({ allowed: false });
   });
 
-  it("gets past a blocked page through the YepAPI fallback and records the spend", async () => {
+  it("gets past a blocked page through the HybridAPI fallback and records the spend", async () => {
     const audit = await user.api.ok("GET", `/audits/${first.id}`);
     expect(audit.summary.paid).toMatchObject({ unblocked: 1, budgetReached: false, unavailable: null });
     expect(audit.costUsd).toBeCloseTo(0.03, 5);
@@ -256,6 +259,25 @@ describe("the Site Audit tool", () => {
   });
 });
 
+describe("site audit spending cap", () => {
+  it("holds when several pages are rendered at the same time", async () => {
+    const { api, project } = await readyUser();
+    const audit = await api.ok("POST", `/projects/${project.id}/audits`, { startUrl: `${base}/`, maxPages: 50, renderMode: "always", maxCostUsd: 0.03 });
+    const before = harness.fake.requests.length;
+    await processAudit(audit.id, { ...crawlLocally(), concurrency: 6, maxConcurrency: 6 });
+    expect(harness.fake.requests.slice(before).filter((r) => r.path === "/v1/scrape/js").length).toBe(1);
+    const done = await api.ok("GET", `/audits/${audit.id}`);
+    expect(done.costUsd).toBeCloseTo(0.02, 5);
+    expect(done.summary.paid).toMatchObject({ rendered: 1, budgetReached: true });
+  });
+});
+
+describe("audit exports", () => {
+  it("keeps crawled text from running as a spreadsheet formula", () => {
+    expect(csvLine(["=HYPERLINK(1)", "@a", "plain", -5, null])).toBe(`"'=HYPERLINK(1)","'@a","plain","-5",""\r\n`);
+  });
+});
+
 describe("site audit settings and schedules", () => {
   it("saves settings that later runs use, and schedules them", async () => {
     const { api, project } = await readyUser();
@@ -270,6 +292,24 @@ describe("site audit settings and schedules", () => {
     expect(audit).toMatchObject({ maxPages: 250, renderMode: "auto", useFallback: true, maxCostUsd: 2, options: { exclude: ["/cart*"] } });
 
     expect((await api.put(`/projects/${project.id}/audit-settings`, { renderMode: "always", maxPages: 900 })).status).toBe(400);
+  });
+
+  it("holds audits that render every page to 500 pages, however the settings were saved", async () => {
+    const { api, project } = await readyUser();
+    const path = `/projects/${project.id}/audit-settings`;
+    // One field at a time, in either order.
+    await api.ok("PUT", path, { maxPages: 900, renderMode: "auto", schedule: "weekly" });
+    expect((await api.put(path, { renderMode: "always" })).status).toBe(400);
+    await api.ok("PUT", path, { maxPages: 500, renderMode: "always" });
+    expect((await api.put(path, { maxPages: 501 })).status).toBe(400);
+
+    // Settings saved over the limit before this check existed: other fields can still change, and
+    // the schedule runs with 500 pages.
+    await dataDb.update(schema.auditSettings).set({ maxPages: 900, nextRunAt: new Date(Date.now() - 1000) }).where(eq(schema.auditSettings.projectId, project.id));
+    await api.ok("PUT", path, { useFallback: false });
+    await harness.jobs.get("scheduler.tick")!({}, { info() {}, error() {}, warn() {} });
+    const [audit] = await dataDb.select().from(schema.audits).where(eq(schema.audits.projectId, project.id));
+    expect(audit).toMatchObject({ trigger: "schedule", renderMode: "always", maxPages: 500 });
   });
 
   it("lists every issue type with its report section", async () => {

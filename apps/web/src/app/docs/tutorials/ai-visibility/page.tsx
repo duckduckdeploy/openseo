@@ -68,8 +68,7 @@ export default function AiVisibilityTutorial() {
 
       <h2 id="run">Run the prompts across AI models</h2>
       <p>
-        The bar at the top shows one run (prompts × models answers), the minimum price ($0.01 per answer), and, once
-        every model has answered before, the expected price from your history. Click <Ui>Run now</Ui> and confirm. You
+        The bar at the top shows how many answers one run collects (prompts × models). Each costs at least $0.01. Click <Ui>Run now</Ui> and confirm. You
         can cancel a run that is going; answers already collected are kept.
       </p>
 

@@ -15,7 +15,7 @@ export default function KeywordResearchTutorial() {
     <DocArticle slug={slug}>
       <p>
         By the end of this tutorial you will have a tagged list of keywords worth targeting, with volume, difficulty,
-        intent and a 12-month trend for each. It costs a few cents. You need a project and a YepAPI key; see{' '}
+        intent and a 12-month trend for each. It costs a few cents. You need a project and a HybridAPI key; see{' '}
         <Link href="/docs/getting-started">Getting started</Link> if you have neither.
       </p>
 
@@ -103,8 +103,8 @@ export default function KeywordResearchTutorial() {
       <h2 id="maintain">Keep keyword data fresh</h2>
       <p>
         Saved keywords keep the figures they were saved with. To refresh them, click <Ui>Update metrics</Ui> on the
-        Saved keywords page. It shows how many keywords it will update and the most it will cost ($0.03 plus $0.03 per
-        100 keywords, per batch of 700) before you confirm.
+        Saved keywords page. It shows how many keywords it will update. That costs $0.03 plus $0.03 per 100
+        keywords, per batch of 700.
       </p>
       <p>
         The update covers keywords saved in the project&apos;s market and language. Keywords you saved while researching
