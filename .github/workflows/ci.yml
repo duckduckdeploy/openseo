@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Tests need no database or network: they use an in-memory Postgres and stand-ins for HybridAPI and Google.
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Types, run: pnpm typecheck }
+          - { name: API tests, run: pnpm --filter @openseo/api test }
+          - { name: Package and dashboard tests, run: pnpm -r --filter "!openseo" --filter "!@openseo/api" test }
+          - { name: Dashboard build, run: pnpm --filter @openseo/app build }
+          - { name: Website build, run: pnpm --filter @openseo/web build }
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v7
+      # Reads the pnpm version from packageManager in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.run }}
+
+  docker:
+    name: Docker image starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set secrets for this run
+        run: |
+          echo "AUTH_SECRET=$(openssl rand -hex 32)" >> .env
+          echo "ENCRYPTION_KEY=$(openssl rand -base64 32)" >> .env
+      # Waits for the health checks, so migrations have run and the API answers.
+      - run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Every service answers
+        run: |
+          curl -fsS http://localhost:4100/health
+          curl -fsS -o /dev/null --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3200/sign-in
+          curl -fsS -o /dev/null --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3101/
+      - if: failure()
+        run: docker compose logs --tail 200

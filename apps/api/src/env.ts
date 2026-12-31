@@ -27,6 +27,12 @@ const schema = z.object({
   // A header your edge proxy sets to the visitor's address and visitors cannot set themselves,
   // e.g. cf-connecting-ip behind Cloudflare or x-real-ip from nginx. Sign-in rate limits use it.
   CLIENT_IP_HEADER: z.string().regex(/^[a-z0-9-]+$/i).optional(),
+  // "false": only the first account can be created, then sign-ups are closed.
+  ALLOW_SIGN_UPS: z.enum(["true", "false"]).default("true"),
+  // Optional: outgoing email, for password resets. An SMTP address such as
+  // smtps://user:password@smtp.example.com:465, and the sender.
+  SMTP_URL: z.string().regex(/^smtps?:\/\//, "SMTP_URL must start with smtp:// or smtps://").optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
   // Site audits per user: how many may run at once, and how many may start in a day.
   AUDIT_MAX_ACTIVE_PER_USER: z.coerce.number().int().min(1).max(100).default(3),
   AUDIT_MAX_PER_DAY: z.coerce.number().int().min(1).max(10000).default(30),
@@ -65,6 +71,9 @@ const parsed = schema.safeParse({
   PUBLIC_TOOLS_HYBRIDAPI_KEY: process.env.PUBLIC_TOOLS_HYBRIDAPI_KEY || process.env.PUBLIC_TOOLS_YEPAPI_KEY,
   // docker-compose.yml passes it empty when there is no domain.
   CLIENT_IP_HEADER: process.env.CLIENT_IP_HEADER || undefined,
+  ALLOW_SIGN_UPS: process.env.ALLOW_SIGN_UPS || undefined,
+  SMTP_URL: process.env.SMTP_URL || undefined,
+  EMAIL_FROM: process.env.EMAIL_FROM || undefined,
 });
 if (!parsed.success) {
   const lines = parsed.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`);
