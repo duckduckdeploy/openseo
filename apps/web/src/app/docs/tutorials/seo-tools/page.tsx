@@ -34,7 +34,9 @@ export default function SeoToolsGuide() {
       <p>
         The search and the market are part of the page address, for example{' '}
         <code>/tools/keyword-overview?q=standing+desk&amp;country=us&amp;lang=en</code>. Reload it, bookmark it or send
-        it to a colleague and you get the same view. The back button returns to the previous search. Running the same
+        it to a colleague and you get the same view. A view you did not search for yourself, such as one opened from a link
+        or moved to another country, shows what you already have and asks before it buys the rest. Only small lookups, up
+        to $0.10 a view, run without asking. The back button returns to the previous search. Running the same
         search again within the cache period is free.
       </p>
       <DocTable

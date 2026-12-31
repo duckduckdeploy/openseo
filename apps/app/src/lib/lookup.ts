@@ -1,9 +1,11 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { api } from "./api";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { ApiError, api } from "./api";
 import { lookupTarget } from "./scope";
+import { CACHED_ONLY_USD, spendApprovals, viewKey } from "./spend-approval";
 
 export type Estimate = { min: number; max: number | null; formula?: string };
 export type LookupResult<T> = { name: string; estimate: Estimate; data: T; costUsd: number; cached: boolean; fetchedAt: string };
@@ -39,13 +41,21 @@ export function useLookup<T, I extends object = Record<string, unknown>>(project
  * it is null. The research tools derive every input from their URL, so a link, a reload or the
  * back button shows the same view; the server serves a repeat from its cache for free, and this
  * browser keeps results it has already seen. `refresh` pays for fresh data.
+ *
+ * It buys only in a view the user approved, by submitting a search or when asked. Until then it
+ * brings what is already bought, and `ask` says what the rest is (see ViewErrors, spend-approval.ts).
  */
 export function useLookupQuery<T, I extends object = Record<string, unknown>>(scopeId: string, name: string, input: I | null) {
   const queryClient = useQueryClient();
   const key = ["lookup", scopeId, name, input ? JSON.stringify(input) : null];
+  const lookupKey = key.join("|");
+  const view = viewKey(usePathname(), useSearchParams());
+  useSyncExternalStore(spendApprovals.subscribe, spendApprovals.version, spendApprovals.version);
+  const approved = spendApprovals.isApproved(view, lookupKey);
   const call = (body: I, refresh?: boolean) => {
     const { path, query } = lookupTarget(scopeId, name);
-    return api<LookupResult<T>>(path, { method: "POST", body, query: { ...query, refresh: refresh ? 1 : undefined } });
+    const maxCostUsd = refresh || spendApprovals.isApproved(view, lookupKey) ? undefined : CACHED_ONLY_USD;
+    return api<LookupResult<T>>(path, { method: "POST", body, query: { ...query, refresh: refresh ? 1 : undefined, maxCostUsd } });
   };
   const query = useQuery({
     queryKey: key,
@@ -60,12 +70,21 @@ export function useLookupQuery<T, I extends object = Record<string, unknown>>(sc
     mutationFn: () => call(input as I, true),
     onSuccess: (result) => queryClient.setQueryData(key, result),
   });
+  const held = query.error instanceof ApiError && query.error.code === "cost_ceiling_exceeded" ? query.error : null;
+  const { refetch } = query;
+  // Approved after it was held back: run it now.
+  useEffect(() => {
+    if (held && approved) void refetch();
+  }, [held, approved, refetch]);
+  const estimate = (held?.details as { estimate?: Estimate } | undefined)?.estimate;
   return {
     result: query.data,
     data: query.data?.data,
     /** Running for an input with nothing to show yet. */
-    loading: input !== null && query.isPending,
-    error: query.error ?? refresh.error,
+    loading: input !== null && (query.isPending || (held !== null && approved)),
+    error: held ? refresh.error : (query.error ?? refresh.error),
+    /** Not bought yet: waiting for the user to approve this view. A lookup without an upper price is never cheap. */
+    ask: held && !approved ? { view, key: lookupKey, usd: estimate?.max ?? Number.POSITIVE_INFINITY } : null,
     refresh: () => (input ? refresh.mutateAsync().catch(() => undefined) : Promise.resolve(undefined)),
     refreshing: refresh.isPending,
   };

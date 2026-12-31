@@ -112,13 +112,13 @@ export function SerpChecker({ project }: { project: Project }) {
         button="Check SERP"
       >
         <WithIcon icon={device === "mobile" ? Smartphone : Monitor} className="w-36">
-          <Select value={device} onChange={(event) => nav({ device: event.target.value === "mobile" ? "mobile" : null })} aria-label="Device" className="h-9 pl-9">
+          <Select value={device} onChange={(event) => nav({ device: event.target.value === "mobile" ? "mobile" : null }, { spend: "ask" })} aria-label="Device" className="h-9 pl-9">
             <option value="desktop">Desktop</option>
             <option value="mobile">Mobile</option>
           </Select>
         </WithIcon>
         <WithIcon icon={ListOrdered} className="w-36">
-          <Select value={results} onChange={(event) => nav({ results: event.target.value === "10" ? null : event.target.value })} aria-label="Results to show" className="h-9 pl-9">
+          <Select value={results} onChange={(event) => nav({ results: event.target.value === "10" ? null : event.target.value }, { spend: "ask" })} aria-label="Results to show" className="h-9 pl-9">
             {SERP_RESULTS.map((n) => (
               <option key={n} value={n}>
                 Top {n}
@@ -127,7 +127,7 @@ export function SerpChecker({ project }: { project: Project }) {
           </Select>
         </WithIcon>
         <WithIcon icon={CalendarClock} className="w-40">
-          <Select value={time?.[0] ?? ""} onChange={(event) => nav({ time: event.target.value || null })} aria-label="Published" className="h-9 pl-9">
+          <Select value={time?.[0] ?? ""} onChange={(event) => nav({ time: event.target.value || null }, { spend: "ask" })} aria-label="Published" className="h-9 pl-9">
             <option value="">Any time</option>
             {TIMES.map(([key, label]) => (
               <option key={key} value={key}>
@@ -136,7 +136,7 @@ export function SerpChecker({ project }: { project: Project }) {
             ))}
           </Select>
         </WithIcon>
-        <Check checked={newest} onChange={(checked) => nav({ newest: checked })}>
+        <Check checked={newest} onChange={(checked) => nav({ newest: checked }, { spend: "ask" })}>
           <span className="text-[13px]">Newest first</span>
         </Check>
         <span className="text-xs text-muted">Page 1 to page {results / 10} of Google</span>
