@@ -201,7 +201,7 @@ export default function SelfHostingPage() {
         rows={[
           ['GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET', 'Lets users connect Search Console. See Set up Google sign-in.'],
           ['ALLOW_SIGN_UPS', 'Set it to false to close sign-ups. The first account can still be created, so your install is yours alone.'],
-          ['SMTP_URL, EMAIL_FROM', 'Outgoing email, such as smtps://user:password@smtp.example.com:465, so people can reset a forgotten password.'],
+          ['SMTP_URL, EMAIL_FROM', 'Outgoing email, such as smtps://USER:PASSWORD@HOST:465, so people can reset a forgotten password.'],
           ['API_BIND, APP_BIND, WEB_BIND', 'Which address each service listens on. 127.0.0.1 by default, so only this machine can reach them.'],
           ['POSTGRES_PASSWORD', 'The database password. Set a long random one on a server before the first start, in letters and digits only: it becomes part of a URL.'],
         ]}
@@ -217,7 +217,7 @@ export default function SelfHostingPage() {
         page emails a link. Without email, run this on the server; it prints a new password and signs the account out
         everywhere:
       </p>
-      <CodeBlock label="Terminal" code="docker compose exec api node_modules/.bin/tsx scripts/reset-password.ts you@example.com" />
+      <CodeBlock label="Terminal" code="docker compose exec api node_modules/.bin/tsx scripts/reset-password.ts YOUR_EMAIL" />
 
       <h2 id="source">From source, for development</h2>
       <CodeBlock label="Terminal" code={fromSource} />
