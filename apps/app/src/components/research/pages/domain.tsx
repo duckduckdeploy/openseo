@@ -239,7 +239,7 @@ function KeywordsTable({ project, market, domain, lookup, total }: { project: Pr
   const needle = text.trim().toLowerCase();
   const max = Number(within) || null;
   const rows = useMemo(() => all.filter((row) => (!needle || row.keyword.toLowerCase().includes(needle)) && (!max || (finite(row.position) && row.position <= max))), [all, needle, max]);
-  // YepAPI leaves trafficPercent at 0; the share is computed from the domain's total traffic.
+  // HybridAPI leaves trafficPercent at 0; the share is computed from the domain's total traffic.
   const share = (row: DomainKeyword) => (finite(row.traffic) && finite(total) && total > 0 ? (row.traffic / total) * 100 : null);
   const columns = useMemo<Column<DomainKeyword>[]>(() => [
     { key: "keyword", header: "Keyword", rowHeader: true, sortValue: (row) => row.keyword, render: (row) => <KeywordLink keyword={row.keyword} market={market} /> },
@@ -318,7 +318,7 @@ function PagesTable({ domain, market, lookup }: { domain: string; market: Market
 }
 
 function CompetitorsTable({ domain, market, lookup }: { domain: string; market: Market; lookup: LookupQuery<DomainCompetitorsData> }) {
-  // YepAPI lists the domain itself first; it is not its own competitor.
+  // HybridAPI lists the domain itself first; it is not its own competitor.
   const rows = (lookup.data?.competitors ?? []).filter((row) => cleanDomain(row.domain) !== domain);
   const columns: Column<DomainCompetitor>[] = [
     {

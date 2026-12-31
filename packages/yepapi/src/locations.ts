@@ -2,7 +2,7 @@ import { defaultFetch, transport, type FetchLike } from './core';
 import { YepApiError } from './errors';
 import type { LocationSearchResult, YepLocation } from './types/index';
 
-export const LOCATIONS_URL = 'https://docs.yepapi.com/api/locations';
+export const LOCATIONS_URL = 'https://docs.hybridapi.com/api/locations';
 
 export interface SearchLocationsOptions {
   fetch?: FetchLike;
@@ -53,7 +53,7 @@ export async function searchLocations(
   // This endpoint answers `{ ok, total, results }` with no `data` wrapper.
   const body = res.data as { ok?: unknown; total?: unknown; results?: unknown } | null;
   if (body === null || typeof body !== 'object' || !Array.isArray(body.results)) {
-    throw new YepApiError(`YepAPI ${LOCATIONS_URL} returned an unexpected response`, {
+    throw new YepApiError(`HybridAPI ${LOCATIONS_URL} returned an unexpected response`, {
       status: res.status,
       code: 'INVALID_RESPONSE',
       endpoint: LOCATIONS_URL,

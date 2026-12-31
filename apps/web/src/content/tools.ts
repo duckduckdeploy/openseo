@@ -288,7 +288,7 @@ export const tools: ResearchTool[] = [
       { action: 'Authority metrics, per 10 results shown', price: '$0.20' },
     ],
     total: 'About $0.25 per check for the top 10, $2.14 for the top 100',
-    costNote: 'Live results are cached for an hour. With a city or state, the keyword’s local volume costs $0.15 instead.',
+    costNote: 'Live results are cached for an hour. A search with an operator such as site: costs three times as much for the live results. With a city or state, the keyword’s local volume costs $0.15 instead.',
     faqs: [
       {
         question: 'Why are some positions not organic results?',
@@ -440,7 +440,7 @@ export const tools: ResearchTool[] = [
     costNote: '',
     free: {
       line: 'Free: the crawl runs on our own crawler, not on paid lookups.',
-      lede: 'The crawl runs on our own crawler, so it costs nothing. In a project, you can also render JavaScript pages and fetch pages behind bot protection through YepAPI, only for the pages that need it and up to a cap you set.',
+      lede: 'The crawl runs on our own crawler, so it costs nothing. In a project, you can also render JavaScript pages and fetch pages behind bot protection through HybridAPI, only for the pages that need it and up to a cap you set.',
     },
     faqs: [
       {
@@ -458,7 +458,7 @@ export const tools: ResearchTool[] = [
       {
         question: 'Can it crawl a site that blocks bots?',
         answer: [
-          'It identifies itself and respects robots.txt. When a site blocks it anyway, the report says which pages were blocked. In a project, the audit can fetch those pages through YepAPI’s proxies, at $0.03 a page.',
+          'It identifies itself and respects robots.txt. When a site blocks it anyway, the report says which pages were blocked. In a project, the audit can fetch those pages through HybridAPI’s proxies, at $0.03 a page.',
         ],
       },
       {

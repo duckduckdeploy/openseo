@@ -12,7 +12,7 @@ export type Balance = {
   balanceUsd: number | null;
   balanceCents: number | null;
   autoTopup: boolean | null;
-  /** False when YepAPI does not report a balance for this key. */
+  /** False when HybridAPI does not report a balance for this key. */
   available: boolean;
   month: { since: string; calls: number; spentUsd: number; budgetUsd: number | null };
   checkedAt: string;
@@ -22,7 +22,7 @@ export type Balance = {
 export const LOW_BALANCE_USD = 1;
 
 /**
- * The YepAPI balance and this month's paid calls. Checking it is free. It refreshes every
+ * The HybridAPI balance and this month's paid calls. Checking it is free. It refreshes every
  * two minutes while the tab is open, when the tab regains focus, and after any change made
  * in the dashboard (see providers.tsx), so background runs show up without a reload.
  */
@@ -78,10 +78,10 @@ export function BalancePanel() {
   const budgetShare = month?.budgetUsd ? Math.min(1, month.spentUsd / month.budgetUsd) : null;
 
   return (
-    <section aria-label="YepAPI balance" className="mb-2 rounded-lg border border-line bg-bg px-3 py-2.5">
+    <section aria-label="HybridAPI balance" className="mb-2 rounded-lg border border-line bg-bg px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wide text-muted">
-          <Wallet className="size-3.5" aria-hidden /> YepAPI balance
+          <Wallet className="size-3.5" aria-hidden /> HybridAPI balance
         </p>
         <RefreshButton onClick={() => void balance.refetch()} spinning={balance.isFetching} className="-mr-1" />
       </div>
@@ -94,9 +94,9 @@ export function BalancePanel() {
         <>
           {tone === "unknown" ? (
             <p className="mt-1 text-xs text-muted">
-              YepAPI does not share the balance with apps yet.{" "}
-              <a href="https://yepapi.com?ref=openseo" target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
-                See it on YepAPI
+              HybridAPI does not share the balance with apps yet.{" "}
+              <a href="https://hybridapi.com?ref=openseo" target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
+                See it on HybridAPI
               </a>
             </p>
           ) : (
@@ -140,7 +140,7 @@ export function BalanceChip() {
   const tone = balanceTone(balance.data);
   if (!balance.isPending && tone === "unknown") return null;
   return (
-    <Link href="/settings" className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-mono text-xs tabular" aria-label="YepAPI balance, open usage">
+    <Link href="/settings" className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-mono text-xs tabular" aria-label="HybridAPI balance, open usage">
       <span className={cx("size-1.5 rounded-full", toneDot[tone])} aria-hidden />
       <span className={toneText[tone]}>{balance.isPending ? "…" : usd(balance.data?.balanceUsd)}</span>
     </Link>
@@ -157,11 +157,11 @@ export function BalanceAlert() {
       <Wallet className="size-4" aria-hidden />
       <span>
         {tone === "empty"
-          ? "Your YepAPI balance is empty, so paid lookups and scheduled checks will fail."
-          : `Your YepAPI balance is down to ${usd(balance.data?.balanceUsd)}.`}
+          ? "Your HybridAPI balance is empty, so paid lookups and scheduled checks will fail."
+          : `Your HybridAPI balance is down to ${usd(balance.data?.balanceUsd)}.`}
       </span>
       <a href={YEPAPI_TOP_UP_URL} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
-        Top up at YepAPI
+        Top up at HybridAPI
       </a>
     </div>
   );

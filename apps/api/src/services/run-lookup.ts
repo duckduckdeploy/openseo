@@ -1,7 +1,7 @@
 import { track } from "../lib/analytics";
 import { AppError, notFound, parse } from "../lib/errors";
 import { cached, getYep } from "../lib/yep";
-import { type Estimate, lookupByName, type Market } from "./lookups";
+import { type Estimate, lookupByName, type Market, type RunPart } from "./lookups";
 
 export type LookupOptions = { refresh?: boolean; dryRun?: boolean; maxCostUsd?: number };
 
@@ -32,12 +32,21 @@ export async function runLookup(userId: string, project: Market, name: string, r
   if (options.dryRun) return { name, estimate, dryRun: true as const };
 
   // The project's market is part of the cache key because it fills in omitted location fields.
-  const cacheParams = { input, market: [project.locationCode, project.country, project.language] };
-  const result = await cached(userId, name, cacheParams, lookup.ttl, options.refresh ?? false, async () => {
+  const keyOf = (value: unknown) => ({ input: value, market: [project.locationCode, project.country, project.language] });
+  const result = await cached(userId, name, keyOf(input), lookup.ttl, options.refresh ?? false, async () => {
     // Checked only when the lookup is about to pay: a cached answer is free under any ceiling.
     assertWithinCeiling(estimate, options.maxCostUsd);
     const yep = await getYep({ userId, projectId: project.id, feature: lookup.feature });
-    return lookup.run(yep, input, project, { maxCostUsd: estimate.max == null ? options.maxCostUsd : undefined });
+    const maxCostUsd = estimate.max == null ? options.maxCostUsd : undefined;
+    // Parts share the cache of the tools they come from, so an audit does not buy again what the user
+    // looked up there, and one that failed half way only pays for what was missing.
+    const part: RunPart = (partName, rawPart) => {
+      const inner = lookupByName.get(partName);
+      if (!inner) throw new Error(`Unknown lookup ${partName}`);
+      const partInput = parse(inner.input, rawPart);
+      return cached(userId, partName, keyOf(partInput), inner.ttl, options.refresh ?? false, () => inner.run(yep, partInput, project, { part }));
+    };
+    return lookup.run(yep, input, project, { maxCostUsd, part });
   });
   // The website's free tools run as their own account (services/public-tools.ts): anonymous visitors.
   const publicTool = userId === "public-tools";

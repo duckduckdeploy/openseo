@@ -12,18 +12,29 @@
 	}
 }
 
+# The visitor's address, for rate limits (CLIENT_IP_HEADER). Always overwritten, so nobody can choose their own.
+(visitor) {
+	header_up X-Real-IP {remote_host}
+}
+
 {$OPENSEO_DOMAIN} {
 	import common
-	reverse_proxy web:3101
+	reverse_proxy web:3101 {
+		import visitor
+	}
 }
 
 app.{$OPENSEO_DOMAIN} {
 	import common
 	header X-Frame-Options "DENY"
-	reverse_proxy app:3200
+	reverse_proxy app:3200 {
+		import visitor
+	}
 }
 
 api.{$OPENSEO_DOMAIN} {
 	import common
-	reverse_proxy api:4100
+	reverse_proxy api:4100 {
+		import visitor
+	}
 }

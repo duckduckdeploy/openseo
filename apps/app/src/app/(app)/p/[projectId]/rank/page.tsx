@@ -27,7 +27,7 @@ function NewTracker({ project, onDone }: { project: Project; onDone: () => void 
   const [pointLabel, setPointLabel] = useState("");
   const [language, setLanguage] = useState(project.language || "en");
   const [devices, setDevices] = useState<Device[]>(["desktop"]);
-  const [schedule, setSchedule] = useState<Schedule>("weekly");
+  const [schedule, setSchedule] = useState<Schedule>("manual");
   const [depth, setDepth] = useState<number>(RANK_DEPTH);
   const [text, setText] = useState("");
 

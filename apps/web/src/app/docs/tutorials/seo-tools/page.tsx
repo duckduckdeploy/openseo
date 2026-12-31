@@ -34,7 +34,9 @@ export default function SeoToolsGuide() {
       <p>
         The search and the market are part of the page address, for example{' '}
         <code>/tools/keyword-overview?q=standing+desk&amp;country=us&amp;lang=en</code>. Reload it, bookmark it or send
-        it to a colleague and you get the same view. The back button returns to the previous search. Running the same
+        it to a colleague and you get the same view. A view you did not search for yourself, such as one opened from a link
+        or moved to another country, shows what you already have and asks before it buys the rest. Only small lookups, up
+        to $0.10 a view, run without asking. The back button returns to the previous search. Running the same
         search again within the cache period is free.
       </p>
       <DocTable
@@ -163,7 +165,8 @@ export default function SeoToolsGuide() {
       <p>
         The same results table as in the keyword overview, on its own, with authority metrics for every page and a{' '}
         <strong>device</strong> choice: desktop or mobile. It starts with the top 10 and goes as deep as the top 100
-        (pages 1 to 10). Use it to check a results page in a city, or on phones, without the rest of the overview.
+        (pages 1 to 10). <strong>Any time</strong> narrows it to pages from the past hour, day, week, month or year, and{' '}
+        <strong>Newest first</strong> sorts them by date; neither changes the price. Use it to check a results page in a city, or on phones, without the rest of the overview.
       </p>
 
       <h2 id="seo-audit">SEO audit</h2>

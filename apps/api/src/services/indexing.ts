@@ -12,7 +12,7 @@
  *   Inspection API (2,000 a day per property), stored per page; sitemaps can be submitted when the
  *   Search Console grant has full access.
  *
- * Everything here is free: no YepAPI calls.
+ * Everything here is free: no HybridAPI calls.
  */
 import { randomBytes } from "node:crypto";
 import { createSiteFetcher, type SiteFetcherOptions } from "@openseo/crawler";

@@ -42,10 +42,7 @@ describe("parseSerp", () => {
   });
 
   it("reports not found with the depth that was actually checked", () => {
-    const parsed = parseSerp(serp([item("organic", "a.com")], { pagesFetched: 3 }), "acme.com", 50);
-    expect(parsed.position).toBeNull();
-    expect(parsed.checkedDepth).toBe(30);
-    expect(parseSerp(serp([item("organic", "a.com")]), "acme.com", 50).checkedDepth).toBe(50);
+    expect(parseSerp(serp([item("organic", "a.com")]), "acme.com", 50)).toMatchObject({ position: null, checkedDepth: 50 });
   });
 
   it("detects owned SERP features and local pack presence", () => {
@@ -64,7 +61,7 @@ describe("Google goto redirect links", () => {
     data,
   });
 
-  it("finds the tracked site through YepAPI's domain, not the google.com URL", () => {
+  it("finds the tracked site through HybridAPI's domain, not the google.com URL", () => {
     const parsed = parseSerp(serp([goto("rival.com"), goto("www.acme.com")]), "acme.com", 10);
     expect(parsed.position).toBe(2);
     expect(parsed.competitors.map((c) => c.domain)).toEqual(["rival.com"]);
@@ -106,11 +103,17 @@ describe("AI Overview citations", () => {
   });
 });
 
+const keywords = (count: number) => Array.from({ length: count }, (_, index) => `keyword ${index}`);
+
 describe("estimateRun", () => {
+  it("counts keywords with a priced operator at three times the price", () => {
+    expect(estimateRun({ devices: ["desktop", "mobile"], depth: 20 }, ["shoes", "site:acme.com shoes"])).toEqual({ checks: 4, min: 0.16, max: 0.16 });
+  });
+
   it("prices every check by the tracker's depth: $0.01 per 10 results, per keyword and device", () => {
-    expect(estimateRun({ devices: ["desktop", "mobile"], depth: 100 }, 100)).toEqual({ checks: 200, min: 20, max: 20 });
-    expect(estimateRun({ devices: ["desktop"], depth: 100 }, 5)).toEqual({ checks: 5, min: 0.5, max: 0.5 });
-    expect(estimateRun({ devices: ["desktop"], depth: 50 }, 100)).toEqual({ checks: 100, min: 5, max: 5 });
-    expect(estimateRun({ devices: ["desktop", "mobile"], depth: 20 }, 100)).toEqual({ checks: 200, min: 4, max: 4 });
+    expect(estimateRun({ devices: ["desktop", "mobile"], depth: 100 }, keywords(100))).toEqual({ checks: 200, min: 20, max: 20 });
+    expect(estimateRun({ devices: ["desktop"], depth: 100 }, keywords(5))).toEqual({ checks: 5, min: 0.5, max: 0.5 });
+    expect(estimateRun({ devices: ["desktop"], depth: 50 }, keywords(100))).toEqual({ checks: 100, min: 5, max: 5 });
+    expect(estimateRun({ devices: ["desktop", "mobile"], depth: 20 }, keywords(100))).toEqual({ checks: 200, min: 4, max: 4 });
   });
 });

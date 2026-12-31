@@ -6,7 +6,7 @@ type SerpItem = GoogleSerpData["results"][number];
 export type AiOverviewSource = { url: string; domain: string; title: string | null };
 
 /**
- * The pages an AI Overview cites. YepAPI returns the overview as one result with an empty url;
+ * The pages an AI Overview cites. HybridAPI returns the overview as one result with an empty url;
  * its sources sit in `data.references` (and, on some answers, inside each text block's own
  * `references`). Deduplicated by URL, in the order shown.
  */
@@ -31,7 +31,7 @@ export function aiOverviewSources(result: SerpItem): AiOverviewSource[] {
 /**
  * The results with `domain` set to the site each one really points to (see serpResultHost).
  * Google now serves many organic links as google.com/goto redirects, so neither the URL nor
- * YepAPI's domain can be taken as is. `domain` is "" when the site cannot be told; `url` is left
+ * HybridAPI's domain can be taken as is. `domain` is "" when the site cannot be told; `url` is left
  * as Google served it, so it still opens the page in a browser.
  */
 export function normalizeSerp<T extends GoogleSerpData>(data: T): T {

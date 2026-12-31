@@ -8,7 +8,7 @@
  *   three days. Older days are final and never fetched twice.
  * - Per day: whole-site totals (gsc_daily_totals) and up to 50,000 query × page rows (gsc_daily).
  *
- * Free: Search Console's API costs nothing and never touches the YepAPI budget.
+ * Free: Search Console's API costs nothing and never touches the HybridAPI budget.
  */
 import { and, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { dataDb, schema } from "../db";

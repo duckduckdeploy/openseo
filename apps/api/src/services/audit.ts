@@ -1,16 +1,17 @@
 import { env } from "../env";
 import { computeHealthScore, crawlSite, trafficByPage, trafficIssues } from "@openseo/crawler";
 import type { CrawlOptions, Issue, PageResult, PageTraffic } from "@openseo/crawler";
+import { isYepApiError } from "@openseo/yepapi";
 import type { YepApi } from "@openseo/yepapi";
 import { and, desc, eq, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
 import { dataDb, schema } from "../db";
 import { track } from "../lib/analytics";
 import type { AuditLinkKind, AuditOptions, AuditTrigger, RenderMode } from "../db/data-schema";
 import { AppError, notFound, runInProgress } from "../lib/errors";
+import { withoutNul } from "../lib/strip-nul";
 import { errorMessage, getYep, isFatalForRun } from "../lib/yep";
 import { compareWithPrevious, findPreviousAudit, groupKey, hostKey } from "./audit-history";
 import { auditTraffic } from "./google";
-import { dispatch } from "../jobs/dispatch";
 
 export const MAX_AUDIT_PAGES = env.AUDIT_MAX_PAGES;
 export const MAX_TOOL_PAGES = env.AUDIT_TOOL_MAX_PAGES;
@@ -56,6 +57,9 @@ export type AuditInput = Partial<Omit<AuditRequest, "options" | "trigger">> & Au
 /** Without saved settings an audit is a plain, free crawl of 100 pages. */
 const UNSET = { maxPages: 100, renderMode: "off" as RenderMode, useFallback: false, maxCostUsd: null as number | null };
 
+/** True when an audit would render more pages than allowed. */
+export const overRenderLimit = (renderMode: RenderMode, maxPages: number): boolean => renderMode === "always" && maxPages > MAX_RENDERED_PAGES;
+
 /** Fills a run's settings from the request, then the project's saved settings, then the defaults. */
 export function buildAuditRequest(
   project: { domain: string | null },
@@ -65,10 +69,13 @@ export function buildAuditRequest(
 ): AuditRequest | null {
   const startUrl = input.startUrl ?? settings?.startUrl ?? project.domain;
   if (!startUrl) return null;
+  const renderMode = input.renderMode ?? settings?.renderMode ?? UNSET.renderMode;
+  const maxPages = input.maxPages ?? settings?.maxPages ?? UNSET.maxPages;
   return {
     startUrl,
-    maxPages: input.maxPages ?? settings?.maxPages ?? UNSET.maxPages,
-    renderMode: input.renderMode ?? settings?.renderMode ?? UNSET.renderMode,
+    // Nobody is there to see an error when a schedule starts a run, so settings saved over the limit are held to it.
+    maxPages: trigger === "schedule" && overRenderLimit(renderMode, maxPages) ? MAX_RENDERED_PAGES : maxPages,
+    renderMode,
     useFallback: input.useFallback ?? settings?.useFallback ?? UNSET.useFallback,
     maxCostUsd: input.maxCostUsd !== undefined ? input.maxCostUsd : settings ? settings.maxCostUsd : UNSET.maxCostUsd,
     options: {
@@ -86,7 +93,7 @@ export async function auditSettingsOf(projectId: string): Promise<AuditSettings 
 }
 
 /**
- * Crawling is done by OpenSEO itself and costs nothing. YepAPI is paid only for rendering pages
+ * Crawling is done by OpenSEO itself and costs nothing. HybridAPI is paid only for rendering pages
  * ($0.02 each) and for fetching pages the site blocks ($0.03 each). "always" renders every page;
  * "auto" and the fallback pay only for the pages that need them, so their price is a ceiling.
  */
@@ -168,17 +175,6 @@ async function insertChunks<T>(rows: T[], size: number, insert: (chunk: T[]) => 
   for (let i = 0; i < rows.length; i += size) await insert(rows.slice(i, i + size));
 }
 
-// Postgres rejects U+0000 in text and jsonb, and crawled pages do contain it now and then.
-const NUL = /\u0000/g;
-export function withoutNul<T>(value: T): T {
-  if (typeof value === "string") return value.replace(NUL, "") as T;
-  if (Array.isArray(value)) return value.map(withoutNul) as T;
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key.replace(NUL, ""), withoutNul(inner)])) as T;
-  }
-  return value;
-}
-
 type LinkRow = typeof schema.auditLinks.$inferInsert;
 
 /** Every link the crawl saw, one row per source, target and kind. */
@@ -219,31 +215,8 @@ export async function failAudit(auditId: string, message: string) {
   if (failed) track(failed.userId, "site_audit_finished", { project_id: failed.projectId, status: "failed", error: message });
 }
 
-/** How often a running audit touches its heartbeat, and how long a silent one is given before it is restarted. */
+/** How often a running audit touches its heartbeat. One silent for two minutes is restarted (services/resume.ts). */
 const HEARTBEAT_MS = 30_000;
-const STALE_AFTER = sql`interval '2 minutes'`;
-/** Restarts after an interruption before the audit is failed instead. */
-const MAX_RESTARTS = 2;
-
-/**
- * Audits whose heartbeat stopped because their worker was restarted (a deploy) or crashed. Each goes
- * back to the queue and starts over: the crawl is free, and paid rendering keeps counting against
- * the same cap. After MAX_RESTARTS it fails instead. Returns how many were restarted.
- */
-export async function resumeInterruptedAudits(): Promise<number> {
-  const stale = and(eq(schema.audits.status, "running"), lt(sql`coalesce(${schema.audits.heartbeatAt}, ${schema.audits.createdAt})`, sql`now() - ${STALE_AFTER}`));
-  await dataDb
-    .update(schema.audits)
-    .set({ status: "failed", error: "Interrupted more than once; start it again", finishedAt: new Date() })
-    .where(and(stale, gte(schema.audits.attempts, MAX_RESTARTS)));
-  const requeued = await dataDb
-    .update(schema.audits)
-    .set({ status: "queued", attempts: sql`${schema.audits.attempts} + 1`, phase: null, pagesCrawled: 0, heartbeatAt: null, startedAt: null })
-    .where(stale)
-    .returning({ id: schema.audits.id });
-  for (const { id } of requeued) await dispatch("audit.run", { auditId: id }, (message) => failAudit(id, message)).catch(() => {});
-  return requeued.length;
-}
 
 /**
  * Runs a queued audit: crawls, compares with the previous audit and stores everything in one
@@ -272,7 +245,7 @@ export async function processAudit(auditId: string, overrides: Partial<CrawlOpti
   let cancelled = false;
 
   // A steady heartbeat while the audit runs, through the checks after the last page and the storing
-  // too, so one that stops beating was interrupted (see resumeInterruptedAudits). It also notices a
+  // too, so one that stops beating was interrupted (see services/resume.ts). It also notices a
   // cancel between pages.
   const heartbeat = setInterval(() => {
     void dataDb
@@ -292,7 +265,7 @@ export async function processAudit(auditId: string, overrides: Partial<CrawlOpti
 
   try {
 
-    // Paid help from YepAPI: rendering, and the fallback for pages the site blocks. Without a key, or
+    // Paid help from HybridAPI: rendering, and the fallback for pages the site blocks. Without a key, or
     // once the audit's cap or the account's budget is spent, the crawl carries on without it and the
     // summary says why.
     // A restarted audit keeps counting what it already spent against its cap.
@@ -315,11 +288,15 @@ export async function processAudit(auditId: string, overrides: Partial<CrawlOpti
     };
     const paidCall = async (price: number, call: () => Promise<{ costUsd: number; data: { content?: string; statusCode?: number } }>) => {
       if (!affordable(price)) return null;
+      // Counted before the call, so pages fetched at the same time cannot pass the cap together.
+      paid.spent += price;
       try {
         const res = await call();
-        paid.spent += res.costUsd;
+        paid.spent += res.costUsd - price;
         return res.data.content ? { html: res.data.content, status: res.data.statusCode } : null;
       } catch (error) {
+        // Only a call that may have gone through (a timeout, a lost connection) stays counted.
+        if (!isYepApiError(error) || !error.isOutcomeUnknown) paid.spent -= price;
         // Out of credits, a bad key or the monthly budget: every later call would fail the same way.
         if (isFatalForRun(error)) paid.unavailable = errorMessage(error);
         throw error;

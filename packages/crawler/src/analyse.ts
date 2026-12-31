@@ -34,7 +34,19 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
 
 const MAX_RELATED = 20;
 
-const HREFLANG_CODE = /^(x-default|[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|\d{3}))?)$/i;
+const HREFLANG_CODE = /^(?:x-default|([a-z]{2,3})(?:-[a-z]{4})?(?:-(?:([a-z]{2})|\d{3}))?)$/i;
+const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'none' });
+const REGION_NAMES = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+
+/** Well-formed, and made of a real language and country: "en-UK" and "jp" look right but are not codes. */
+function validHreflang(code: string): boolean {
+  const match = HREFLANG_CODE.exec(code);
+  if (!match) return false;
+  const [, language, region] = match;
+  if (language?.length === 2 && LANGUAGE_NAMES.of(language) === undefined) return false;
+  // UK is only an alias: the ISO code, and the one search engines read, is GB.
+  return region === undefined || (region.toUpperCase() !== 'UK' && REGION_NAMES.of(region.toUpperCase()) !== undefined);
+}
 const TEMPORARY_REDIRECT = new Set([302, 303, 307]);
 const NOINDEX_REASONS = new Set<IndexabilityReason>(['noindex-meta', 'noindex-header']);
 
@@ -118,6 +130,11 @@ const VALUED_DIRECTIVES = new Set(['unavailable_after', 'max-snippet', 'max-imag
  * `bingbot: noindex` style entries count only for googlebot, `*` or one of `agents`; unprefixed ones always count.
  */
 export function hasNoindex(value: string, agents: string[] = []): boolean {
+  return hasDirective(value, 'noindex', agents);
+}
+
+/** Whether robots rules contain a directive (or `none`) that applies to Google, every crawler or `agents`. */
+export function hasDirective(value: string, name: 'noindex' | 'nofollow', agents: string[] = []): boolean {
   const ours = new Set(['googlebot', '*', ...agents.map((a) => a.toLowerCase())]);
   let applies = true;
   for (const part of value.split(',')) {
@@ -127,7 +144,7 @@ export function hasNoindex(value: string, agents: string[] = []): boolean {
       applies = ours.has(prefixed[1] ?? '');
       directive = (prefixed[2] ?? '').trim();
     }
-    if (applies && (directive === 'noindex' || directive === 'none')) return true;
+    if (applies && (directive === name || directive === 'none')) return true;
   }
   return false;
 }
@@ -208,7 +225,8 @@ export function pageIssues(page: PageResult, thresholds: Thresholds = DEFAULT_TH
     add('slow-response-ai-crawlers', `${page.responseTimeMs} ms to first byte`);
   }
   if (page.url.length > thresholds.urlMaxLength) add('url-too-long', `${page.url.length} characters`);
-  if (/[A-Z]/.test(new URL(page.url).pathname)) add('url-uppercase');
+  // Percent-escapes such as %C3%A9 (é) are written in capitals and do not count.
+  if (/[A-Z]/.test(new URL(page.url).pathname.replace(/%[0-9A-F]{2}/gi, ''))) add('url-uppercase');
 
   const noindex = page.indexabilityReason === 'noindex-meta' || page.indexabilityReason === 'noindex-header';
   const nofollow = isNofollowPage(page);
@@ -303,7 +321,7 @@ export function pageIssues(page: PageResult, thresholds: Thresholds = DEFAULT_TH
   }
 
   if (page.hreflang.length > 0) {
-    const bad = page.hreflang.filter((h) => !HREFLANG_CODE.test(h.lang)).map((h) => h.lang);
+    const bad = page.hreflang.filter((h) => !validHreflang(h.lang)).map((h) => h.lang);
     if (bad.length > 0) add('hreflang-invalid-code', `Invalid: ${[...new Set(bad)].join(', ')}`);
     const self = page.hreflang.find((h) => h.href === page.url && h.lang.toLowerCase() !== 'x-default');
     if (!self) add('hreflang-missing-self-reference');
@@ -371,7 +389,7 @@ export interface CrawlFacts {
   /** Sitemap discovery ran (it can be switched off). */
   sitemapChecked: boolean;
   sitemapFound: boolean;
-  /** Sitemap discovery hit its document/URL limits, so the sitemap URL set is partial. */
+  /** Sitemap discovery hit its limits or /sitemap.xml did not answer, so the sitemap URL set is partial. */
   sitemapCapped?: boolean;
   /** Sitemaps skipped because they exceeded the size limit. */
   sitemapsTooLarge?: string[];
@@ -552,7 +570,8 @@ export function crossPageIssues(pages: PageResult[], facts: CrawlFacts): Issue[]
 
   // Sitemap consistency. "Missing from sitemap" needs the full sitemap URL set.
   const tooLarge = facts.sitemapsTooLarge ?? [];
-  const sitemapComplete = facts.sitemapFound && !facts.sitemapCapped && tooLarge.length === 0;
+  const unreadSitemaps = facts.sitemapCapped === true || tooLarge.length > 0 || (facts.sitemapsFailed ?? []).length > 0;
+  const sitemapComplete = facts.sitemapFound && !unreadSitemaps;
   for (const page of pages) {
     const definitive = ['ok', 'redirect', 'client_error', 'server_error', 'robots_blocked'].includes(page.fetchClass);
     if (page.inSitemap && definitive) {
@@ -589,7 +608,7 @@ export function crossPageIssues(pages: PageResult[], facts: CrawlFacts): Issue[]
     const reason = failed.status > 0 ? `HTTP ${failed.status}` : 'no response';
     issues.push(makeIssue('sitemap-unreachable', facts.startUrl, `${failed.url} (${failed.status >= 200 && failed.status < 300 ? 'not a sitemap' : reason})`, [failed.url]));
   }
-  if (facts.sitemapChecked && !facts.sitemapFound && tooLarge.length === 0 && pages.some(isOkHtml)) {
+  if (facts.sitemapChecked && !facts.sitemapFound && !unreadSitemaps && pages.some(isOkHtml)) {
     issues.push(makeIssue('sitemap-missing', facts.startUrl));
   }
   for (const origin of facts.robotsUnavailable ?? []) {

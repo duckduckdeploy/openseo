@@ -41,7 +41,7 @@ describe("sessions", () => {
   });
 });
 
-describe("YepAPI key", () => {
+describe("HybridAPI key", () => {
   it("verifies the key without spending, stores it encrypted and never returns it", async () => {
     const { api, userId } = await signUp();
     const before = harness.fake.requests.length;
@@ -55,24 +55,28 @@ describe("YepAPI key", () => {
     expect(row?.yepapiKeyEnc).not.toContain(YEP_KEY);
     expect(JSON.stringify(await api.ok("GET", "/me"))).not.toContain(YEP_KEY);
 
+    // Keys made since the rename to HybridAPI have a new prefix.
+    const renamed = await api.ok("PUT", "/settings/yepapi-key", { apiKey: "ha_sk_test_0123456789" });
+    expect(renamed.yepapiKeyHint).toBe("ha_sk_t…6789");
+
     const removed = await api.ok("DELETE", "/settings/yepapi-key");
     expect(removed.hasYepapiKey).toBe(false);
   });
 
-  it("rejects a key YepAPI does not accept", async () => {
+  it("rejects a key HybridAPI does not accept", async () => {
     const { api } = await signUp();
     const res = await api.put("/settings/yepapi-key", { apiKey: "not_a_valid_key" });
     expect(res.status).toBe(400);
     expect(res.body.error?.message).toMatch(/rejected this key/);
   });
 
-  it("tells a frozen account and a YepAPI outage apart from a bad key, and keeps nothing", async () => {
+  it("tells a frozen account and a HybridAPI outage apart from a bad key, and keeps nothing", async () => {
     const { api, userId } = await signUp();
     harness.fake.failures.set("/v1/ai/models", [{ status: 403, code: "ACCOUNT_FROZEN" }]);
     const frozen = await api.put("/settings/yepapi-key", { apiKey: YEP_KEY });
     expect(frozen.body.error?.message).toMatch(/frozen/);
 
-    // A server error is retried once; two in a row are reported as YepAPI's problem, with the status.
+    // A server error is retried once; two in a row are reported as HybridAPI's problem, with the status.
     harness.fake.failures.set("/v1/ai/models", [
       { status: 502, code: "UPSTREAM_ERROR" },
       { status: 502, code: "UPSTREAM_ERROR" },
@@ -90,7 +94,7 @@ describe("YepAPI key", () => {
     harness.fake.failures.delete("/v1/ai/models");
   });
 
-  it("reports the balance as unknown, not as an error, when YepAPI has no balance endpoint", async () => {
+  it("reports the balance as unknown, not as an error, when HybridAPI has no balance endpoint", async () => {
     const { api } = await signUp();
     await api.ok("PUT", "/settings/yepapi-key", { apiKey: YEP_KEY });
     expect(await api.ok("GET", "/balance")).toMatchObject({ balanceUsd: 5, available: true });

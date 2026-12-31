@@ -9,7 +9,7 @@ export type LocationChoice = { code: number; name: string; type?: string; countr
 type LocationRow = { code: number; name: string; country: string; type: string; serp: boolean; volume: boolean };
 
 /**
- * Searches YepAPI's location list (countries, regions, cities). Free lookup, no credits used.
+ * Searches HybridAPI's location list (countries, regions, cities). Free lookup, no credits used.
  *
  * An ARIA combobox: type to search, Up/Down/Home/End to move through the options, Enter to
  * choose, Escape or leaving the field to close and keep the current choice. Give it a name with

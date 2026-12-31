@@ -3,12 +3,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check as CheckIcon, Download, RefreshCw, Star } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button, ErrorNote, Select } from "@/components/ui";
 import { api, dateTime, num } from "@/lib/api";
 import { useProjects } from "@/lib/hooks";
 import { downloadCsv, type LookupQuery } from "@/lib/lookup";
 import { isToolsScope } from "@/lib/scope";
+import { spendApprovals } from "@/lib/spend-approval";
 import type { KeywordToSave } from "./types";
 
 /**
@@ -35,12 +36,41 @@ export function ViewMeta({ lookups, refresh = lookups, label }: { lookups: Looku
   );
 }
 
-/** The errors of a view's lookups, each once. */
+/**
+ * What a view's lookups need said: their errors, each once, and the question before a view opened from
+ * a link, or moved to another country, buys its data. Cheap lookups are not worth a question.
+ */
 export function ViewErrors({ lookups }: { lookups: LookupQuery<unknown>[] }) {
   const errors = lookups.map((lookup) => lookup.error).filter(Boolean);
-  if (!errors.length) return null;
+  const asks = lookups.flatMap((lookup) => (lookup.ask ? [lookup.ask] : []));
+  // Decided once every lookup has answered, when it is known what the view would buy.
+  const settled = !lookups.some((lookup) => lookup.loading);
+  const view = asks[0]?.view;
+  const signature = asks.map((ask) => ask.key).join("\n");
+  const [refused, setRefused] = useState<string | null>(null);
+  useEffect(() => {
+    if (!settled || !view || !signature) return;
+    if (!spendApprovals.approveCheap(view, asks)) setRefused(signature);
+    // `asks` is new on every render; its signature says when it changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled, view, signature]);
+  const asking = view !== undefined && settled && refused === signature;
+  if (!errors.length && !asking) return null;
   return (
     <div className="mb-6 space-y-2">
+      {asking && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
+          <p className="min-w-0 text-sm">
+            <span className="font-medium">{lookups.some((lookup) => lookup.result) ? "Part of this view has not been looked up yet." : "This has not been looked up yet."}</span>{" "}
+            <span className="text-muted">
+              Getting it takes {asks.length === 1 ? "a paid lookup" : `${asks.length} paid lookups`} from your HybridAPI balance.
+            </span>
+          </p>
+          <Button variant="primary" onClick={() => spendApprovals.approve(view)}>
+            Get the data
+          </Button>
+        </div>
+      )}
       {errors.map((error, index) => (
         <ErrorNote key={index} error={error} />
       ))}

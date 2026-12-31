@@ -211,8 +211,12 @@ describe("OAuth sign-in for ChatGPT", () => {
     const { back } = await authorize(user, clientId, challenge);
     const first = (await tokens(clientId, back.searchParams.get("code")!, verifier)).body;
 
+    const [before] = await user.api.ok<{ connectedAt: string }[]>("GET", "/oauth/grants");
     const refreshed = await raw("POST", "/oauth/token", { form: { grant_type: "refresh_token", refresh_token: first.refresh_token, client_id: clientId } });
     expect(refreshed.status).toBe(200);
+    // Still the date the app was connected, not the date of the refresh.
+    const [after] = await user.api.ok<{ connectedAt: string }[]>("GET", "/oauth/grants");
+    expect(new Date(after!.connectedAt).getTime()).toBe(new Date(before!.connectedAt).getTime());
     expect(refreshed.body.refresh_token).not.toBe(first.refresh_token);
     // The old pair stops working; the new one works.
     expect((await mcp(first.access_token, "tools/list")).status).toBe(401);

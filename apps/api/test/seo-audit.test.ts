@@ -58,6 +58,29 @@ describe("SEO audit", () => {
     expect(callsTo("/v1/seo/backlinks/domain-intersection", before)[0]?.body).toMatchObject({ targets: ["initech.com", "acme.com"] });
   });
 
+  it("reuses what was already bought: a tool's result, and the parts of an audit that failed half way", async () => {
+    const { api, project } = await readyUser();
+    const path = `/projects/${project.id}/lookups`;
+    await api.ok("POST", `${path}/backlinks_summary`, { target: "acme.com" });
+    harness.fake.failures.set("/v1/seo/backlinks/anchors", [{ status: 400, code: "VALIDATION_ERROR" }]);
+    const before = harness.fake.requests.length;
+    const partial = await api.ok("POST", `${path}/seo_audit`, { domain: "acme.com" });
+    expect(partial.data.errors).toEqual([expect.objectContaining({ part: "anchors" })]);
+    expect(partial.data.backlinks.summary).not.toBeNull();
+    expect(callsTo("/v1/seo/backlinks/summary", before)).toHaveLength(0);
+
+    const again = harness.fake.requests.length;
+    const whole = await api.ok("POST", `${path}/seo_audit`, { domain: "acme.com" });
+    expect(whole.data.errors).toBeUndefined();
+    expect(harness.fake.requests.slice(again).map((r) => r.path)).toEqual(["/v1/seo/backlinks/anchors"]);
+    expect(whole.costUsd).toBeLessThan(partial.costUsd);
+
+    // Refresh still pays for everything.
+    const fresh = harness.fake.requests.length;
+    await api.ok("POST", `${path}/seo_audit?refresh=1`, { domain: "acme.com" });
+    expect(harness.fake.requests.length - fresh).toBeGreaterThan(8);
+  });
+
   it("runs standalone, with no project", async () => {
     const { api } = await readyUser();
     const res = await api.ok("POST", "/lookups/seo_audit?locationCode=2826&country=gb&language=en", { domain: "acme.co.uk" });

@@ -18,18 +18,22 @@ export default function GettingStartedPage() {
       </p>
       <p>
         OpenSEO is open-source software. Search data, such as keyword volumes, rankings and backlinks, comes from our
-        data provider, YepAPI: you add your own key, and YepAPI bills each lookup to it. A monthly limit in Settings caps
+        data provider, HybridAPI: you add your own key, and HybridAPI bills each lookup to it. A monthly limit in Settings caps
         what you spend.
       </p>
 
-      <h2 id="yepapi-account">1. Create a YepAPI account</h2>
+      <h2 id="hybridapi-account">1. Create a HybridAPI account</h2>
       <p>
         Sign up at{' '}
         <a href={YEPAPI_URL} rel="noopener">
-          yepapi.com
+          hybridapi.com
         </a>
         . For a limited time, new accounts get <strong>$5 in free credit</strong>, so you can try every OpenSEO tool before adding any money.
-        Then create an API key in your YepAPI account.
+        Then create an API key in your HybridAPI account.
+      </p>
+      <p>
+        HybridAPI was called YepAPI until December 2026. If you already have a YepAPI account, it is the same account,
+        and your existing key keeps working.
       </p>
 
       <h2 id="openseo-account">2. Create an OpenSEO account</h2>
@@ -37,10 +41,10 @@ export default function GettingStartedPage() {
         <a href={SIGN_UP_URL}>Sign up for OpenSEO</a>. The account is free.
       </p>
 
-      <h2 id="paste-key">3. Paste your YepAPI key</h2>
+      <h2 id="paste-key">3. Paste your HybridAPI key</h2>
       <p>
-        Add your YepAPI key to OpenSEO. From then on, every action that fetches data is sent to YepAPI with your key
-        and billed by YepAPI to your account. OpenSEO stores the key encrypted.
+        Add your HybridAPI key to OpenSEO. From then on, every action that fetches data is sent to HybridAPI with your key
+        and billed by HybridAPI to your account. OpenSEO stores the key encrypted.
       </p>
 
       <h2 id="run-research">4. Run research</h2>
@@ -55,13 +59,13 @@ export default function GettingStartedPage() {
         <li>about 80 backlink lookups of 100 rows.</li>
       </ul>
       <p>
-        See <Link href="/pricing">Pricing</Link> for more examples. They are YepAPI&apos;s prices at the time of
+        See <Link href="/pricing">Pricing</Link> for more examples. They are HybridAPI&apos;s prices at the time of
         writing.
       </p>
 
       <h2 id="credits">When credits run out</h2>
       <p>
-        Actions that need YepAPI stop working until you add credit in your YepAPI account. OpenSEO cannot top up for
+        Actions that need HybridAPI stop working until you add credit in your HybridAPI account. OpenSEO cannot top up for
         you and will not charge you.
       </p>
 

@@ -15,8 +15,8 @@ export default function ErrorsPage() {
       <p>
         Errors in the app, the REST API and MCP tools carry the same code and message. In the REST API they come back
         as <code>{'{ "ok": false, "error": { "code", "message", "details?" } }'}</code> with the HTTP status below.
-        YepAPI does not bill a call it refuses. A timeout or a lost connection is different: the call may have
-        completed at YepAPI, so OpenSEO does not repeat it on its own.
+        HybridAPI does not bill a call it refuses. A timeout or a lost connection is different: the call may have
+        completed at HybridAPI, so OpenSEO does not repeat it on its own.
       </p>
 
       <h2 id="money">Keys, credit and limits</h2>
@@ -25,10 +25,10 @@ export default function ErrorsPage() {
         head={['Code', 'Status', 'What to do']}
         mono={[0, 1]}
         rows={[
-          ['yepapi_key_missing', '400', 'Add your YepAPI key under Settings and usage.'],
-          ['yepapi_key_invalid', '400', 'YepAPI rejected the key. Copy the whole key again from YepAPI and replace it in Settings.'],
-          ['yepapi_no_credits', '402', 'Your YepAPI balance is empty. Top up at yepapi.com; OpenSEO cannot do it for you.'],
-          ['yepapi_account_frozen', '402', 'YepAPI froze the account pending a billing review. Contact YepAPI support.'],
+          ['yepapi_key_missing', '400', 'Add your HybridAPI key under Settings and usage.'],
+          ['yepapi_key_invalid', '400', 'HybridAPI rejected the key. Copy the whole key again from HybridAPI and replace it in Settings.'],
+          ['yepapi_no_credits', '402', 'Your HybridAPI balance is empty. Top up at hybridapi.com; OpenSEO cannot do it for you.'],
+          ['yepapi_account_frozen', '402', 'HybridAPI froze the account pending a billing review. Contact HybridAPI support.'],
           ['budget_reached', '402', 'Your monthly OpenSEO spending limit is reached. Raise or clear it in Settings, or wait for the next month (UTC).'],
           ['cost_ceiling_exceeded', '400', 'The call could cost more than the max_cost_usd you gave. Raise the ceiling or ask for less (a lower limit, fewer keywords, a smaller grid). details.estimate has the price.'],
         ]}
@@ -49,16 +49,16 @@ export default function ErrorsPage() {
         ]}
       />
 
-      <h2 id="provider">YepAPI and service problems</h2>
+      <h2 id="provider">HybridAPI and service problems</h2>
       <DocTable
         caption="Provider and service errors"
         head={['Code', 'Status', 'What to do']}
         mono={[0, 1]}
         rows={[
-          ['yepapi_validation', '400', 'YepAPI refused the request, for example an unsupported market for that data. The message has its reason.'],
+          ['yepapi_validation', '400', 'HybridAPI refused the request, for example an unsupported market for that data. The message has its reason.'],
           ['yepapi_rate_limited', '429', 'Too many requests at once. OpenSEO already retried; try again shortly.'],
-          ['yepapi_timeout', '504', 'YepAPI took too long to answer. The request may still have run there and been billed, so OpenSEO did not retry it. Check your YepAPI usage, then try again if you need to.'],
-          ['yepapi_error', '502', 'YepAPI returned an error. A paid call is not retried automatically after one, since it may have been billed. Try again; if it persists, the message includes YepAPI’s.'],
+          ['yepapi_timeout', '504', 'HybridAPI took too long to answer. The request may still have run there and been billed, so OpenSEO did not retry it. Check your HybridAPI usage, then try again if you need to.'],
+          ['yepapi_error', '502', 'HybridAPI returned an error. It does not bill failed calls. A paid call is not retried automatically after one. Try again; if it persists, the message includes HybridAPI’s.'],
           ['queue_unavailable', '503', 'The background queue could not take the run. Nothing was spent and nothing is blocked; try again in a moment.'],
           ['internal_error', '500', 'Something unexpected went wrong in OpenSEO. On a self-hosted install, the API log has the details.'],
         ]}
@@ -93,8 +93,9 @@ export default function ErrorsPage() {
           of repeating it. Fix the cause and run again.
         </li>
         <li>
-          <strong>failed: Interrupted before it finished</strong>: the worker stopped making progress for 30 minutes
-          (a restart or crash). Run it again.
+          <strong>failed: Interrupted more than once</strong>: the worker was restarted or crashed three times during
+          the run. After the first two, a run carries on by itself within a few minutes and keeps the results it has.
+          Start it again.
         </li>
         <li>
           <strong>cancelled</strong>: you cancelled it, or an AI visibility run reached its cost ceiling. Results
@@ -122,7 +123,7 @@ export default function ErrorsPage() {
         <p>
           On a self-hosted install, check that the API and worker are running and that <code>.env</code> is complete (see{' '}
           <Link href="/docs/self-hosting">Self-hosting</Link>). For questions about your balance or billing, contact
-          YepAPI.
+          HybridAPI.
         </p>
       </Callout>
     </DocArticle>

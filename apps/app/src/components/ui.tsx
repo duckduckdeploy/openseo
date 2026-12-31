@@ -160,7 +160,7 @@ export function ErrorNote({ error }: { error: unknown }) {
 export function TopUpNote({ className }: { className?: string }) {
   return (
     <a href={YEPAPI_TOP_UP_URL} target="_blank" rel="noreferrer" className={cx("inline-flex items-center gap-1 font-semibold whitespace-nowrap underline underline-offset-2", className)}>
-      Top up on YepAPI
+      Top up on HybridAPI
       <ExternalLink className="size-3.5" aria-hidden />
     </a>
   );

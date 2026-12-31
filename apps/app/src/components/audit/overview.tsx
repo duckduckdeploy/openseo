@@ -342,7 +342,7 @@ export function Overview({ audit, history, onOpenIssue }: { audit: Audit; histor
               ],
               ["HTTP version", s.httpProbe ? (s.httpProbe.redirectsToHttps ? "Redirects to HTTPS" : <span className="text-neg">Answers without redirecting</span>) : "—"],
               [
-                "YepAPI",
+                "HybridAPI",
                 s.paid
                   ? `${num(s.paid.rendered)} rendered, ${num(s.paid.unblocked)} unblocked${s.paid.budgetReached ? " · cap reached" : ""}${s.paid.unavailable ? ` · ${s.paid.unavailable}` : ""}`
                   : "Not used",

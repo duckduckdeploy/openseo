@@ -210,7 +210,7 @@ export function StoredKeywords({ projectId, sync }: { projectId: string; sync: S
                   selection={{ selected, onChange: setSelected, label: (r) => r.query }}
                   empty={<p className="p-4 text-[13px] text-muted">No queries in this period.</p>}
                 />
-                <Pagination offset={(page - 1) * size} limit={size} count={rows.length} total={table.data.total} disabled={table.isFetching} onChange={(next) => setPage(next / size + 1)} />
+                <Pagination offset={(page - 1) * size} limit={size} count={rows.length} total={table.data.total} disabled={table.isFetching} onChange={(next) => { setPage(next / size + 1); setSelected(new Set()); }} />
               </>
             )}
           </Card>

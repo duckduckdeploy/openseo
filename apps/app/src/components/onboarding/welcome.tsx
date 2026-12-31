@@ -10,7 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { type Me, signOut } from "@/lib/auth";
 import { useMe } from "@/lib/hooks";
 
-const YEPAPI_SIGN_UP = "https://yepapi.com?ref=openseo";
+const YEPAPI_SIGN_UP = "https://hybridapi.com?ref=openseo";
 const GITHUB_URL = process.env.NEXT_PUBLIC_GITHUB_URL?.trim().replace(/\/+$/, "") || "https://github.com/duckduckdeploy/openseo";
 const FEEDBACK_EMAIL = "info@openseo.gg";
 
@@ -118,7 +118,7 @@ function Lead({ children }: { children: ReactNode }) {
   );
 }
 
-/** Step 1: get a YepAPI key and connect it. Nothing else works without it, so there is no skip. */
+/** Step 1: get a HybridAPI key and connect it. Nothing else works without it, so there is no skip. */
 function KeyStep({ settings, onNext }: { settings: Me["settings"]; onNext: () => void }) {
   const queryClient = useQueryClient();
   const [value, setValue] = useState("");
@@ -135,23 +135,23 @@ function KeyStep({ settings, onNext }: { settings: Me["settings"]; onNext: () =>
 
   const howTo = [
     {
-      title: "Create a free YepAPI account",
+      title: "Create a free HybridAPI account",
       body: (
         <a href={YEPAPI_SIGN_UP} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-edge bg-surface px-2.5 py-1 text-[13px] font-medium text-ink transition-colors hover:border-faint">
-          Open yepapi.com <ExternalLink className="size-3.5" aria-hidden />
+          Open hybridapi.com <ExternalLink className="size-3.5" aria-hidden />
         </a>
       ),
     },
-    { title: "Copy your API key", body: <p className="text-[13px] text-muted">It's on your YepAPI dashboard and starts with yep_sk_.</p> },
-    { title: "Paste it below", body: <p className="text-[13px] text-muted">We check it with YepAPI, then you're in.</p> },
+    { title: "Copy your API key", body: <p className="text-[13px] text-muted">It's on your HybridAPI dashboard and starts with ha_sk_. Older YepAPI keys (yep_sk_) work too.</p> },
+    { title: "Paste it below", body: <p className="text-[13px] text-muted">We check it with HybridAPI, then you're in.</p> },
   ];
 
   return (
     <>
       <Eyebrow>Step 1 · Connect your data</Eyebrow>
-      <Title>Let's get your free YepAPI key</Title>
+      <Title>Let's get your free HybridAPI key</Title>
       <Lead>
-        OpenSEO's SEO data comes from YepAPI. Sign up and you get{" "}
+        OpenSEO's SEO data comes from HybridAPI. Sign up and you get{" "}
         <span className="rounded bg-price-bg px-1.5 py-0.5 font-medium whitespace-nowrap text-price">$5 free credit</span>, with no credit card required. That's
         enough to try every tool.
       </Lead>
@@ -194,7 +194,7 @@ function KeyStep({ settings, onNext }: { settings: Me["settings"]; onNext: () =>
             }}
           >
             <label className="relative flex-1">
-              <span className="sr-only">YepAPI key</span>
+              <span className="sr-only">HybridAPI key</span>
               <KeyRound className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint" aria-hidden />
               <input
                 value={value}
@@ -202,7 +202,7 @@ function KeyStep({ settings, onNext }: { settings: Me["settings"]; onNext: () =>
                 type="password"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="yep_sk_…"
+                placeholder="ha_sk_…"
                 required
                 className="h-11 w-full rounded-lg border border-edge bg-surface pr-3 pl-10 font-mono text-sm text-ink placeholder:text-faint hover:border-faint focus:border-accent focus:ring-3 focus:ring-accent/20 focus:outline-none"
               />
@@ -215,7 +215,7 @@ function KeyStep({ settings, onNext }: { settings: Me["settings"]; onNext: () =>
             <ErrorNote error={save.error} />
           </div>
           <p className="ob-rise mt-3 flex items-center gap-1.5 text-xs text-faint" style={rise(7)}>
-            <Lock className="size-3.5" aria-hidden /> Encrypted and never shown again. You pay YepAPI directly; OpenSEO adds nothing.
+            <Lock className="size-3.5" aria-hidden /> Encrypted and never shown again. You pay HybridAPI directly; OpenSEO adds nothing.
           </p>
         </>
       )}

@@ -5,8 +5,8 @@ import { YEPAPI_URL } from '@/lib/site';
 import { ButtonLink } from './button';
 
 const steps = [
-  { title: 'Sign up at YepAPI', body: 'New accounts get $5 in free credit, for a limited time.' },
-  { title: 'Copy your API key', body: 'It is on your YepAPI dashboard once you sign in.' },
+  { title: 'Sign up at HybridAPI', body: 'New accounts get $5 in free credit, for a limited time.' },
+  { title: 'Copy your API key', body: 'It is on your HybridAPI dashboard once you sign in.' },
   { title: 'Paste it into OpenSEO', body: 'During account setup, or later in Settings. Every tool works from there.' },
 ];
 
@@ -19,7 +19,7 @@ interface YepapiOfferProps {
 
 /**
  * The one place a page talks about the data provider: a plain, no-sales-talk note on how to get search data,
- * with YepAPI's limited-time $5 sign-up credit. Use it once, only on pages about the tools or setup.
+ * with HybridAPI's limited-time $5 sign-up credit. Use it once, only on pages about the tools or setup.
  */
 export function YepapiOffer({ examples = false, tone = 'white' }: YepapiOfferProps) {
   return (
@@ -31,7 +31,7 @@ export function YepapiOffer({ examples = false, tone = 'white' }: YepapiOfferPro
             Start with $5 of free search data
           </h2>
           <p className="text-lede mx-auto mt-5">
-            Keyword, ranking and backlink data in OpenSEO comes from YepAPI. Sign up there and new accounts get $5 in free
+            Keyword, ranking and backlink data in OpenSEO comes from HybridAPI. Sign up there and new accounts get $5 in free
             credit, for a limited time. That is enough to try every tool before you spend anything.
           </p>
         </div>
@@ -64,7 +64,7 @@ export function YepapiOffer({ examples = false, tone = 'white' }: YepapiOfferPro
 
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <ButtonLink href={YEPAPI_URL} size="lg">
-            Sign up at YepAPI
+            Sign up at HybridAPI
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </ButtonLink>
           <ButtonLink href="/docs/getting-started" variant="secondary" size="lg">
@@ -72,7 +72,7 @@ export function YepapiOffer({ examples = false, tone = 'white' }: YepapiOfferPro
           </ButtonLink>
         </div>
         <p className="mx-auto mt-6 max-w-2xl text-center text-sm text-faint">
-          The free credit is YepAPI’s limited-time offer and may end. After it, you pay YepAPI per lookup at its price. OpenSEO
+          The free credit is HybridAPI’s limited-time offer and may end. After it, you pay HybridAPI per lookup at its price. OpenSEO
           lists every call with its cost and a monthly limit caps what you spend.{' '}
           {examples ? null : (
             <Link href="/pricing" className="underline underline-offset-4 hover:text-ink">

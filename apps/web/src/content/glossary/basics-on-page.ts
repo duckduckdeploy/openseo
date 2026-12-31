@@ -1,3 +1,4 @@
+import { AUDIT_CHECKS } from '../audit-limits';
 import type { GlossaryTerm } from './types';
 
 export const terms: GlossaryTerm[] = [
@@ -136,7 +137,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'OpenSEO’s search performance view reads your Search Console and GA4 data and highlights queries in positions 5 to 20 that are closest to bringing more organic clicks.',
+      body: 'OpenSEO’s search performance view reads your Search Console data and highlights queries in positions 5 to 20 that are closest to bringing more organic clicks.',
       href: '/features/search-console-dashboard',
       label: 'See search performance',
     },
@@ -436,7 +437,7 @@ export const terms: GlossaryTerm[] = [
       body: 'Googlebot fetches example.com/, reads robots.txt, which allows it, and finds links to /blog/ and /products/. It fetches /blog/ and finds links to ten articles, then queues them. One article links to /products/blue-mug, which is not in the sitemap but is now discovered through that link. A filter link like /products/?colour=blue&size=s&sort=price creates thousands of near-identical URLs; if left open, Googlebot may spend many requests there instead of on new articles.',
     },
     openseo: {
-      body: 'OpenSEO’s site audit runs its own crawler over your site the way a search engine would, flagging broken links, redirects, blocked pages, orphan pages and 59 technical checks in total.',
+      body: `OpenSEO’s site audit runs its own crawler over your site the way a search engine would, flagging broken links, redirects, blocked pages, orphan pages and ${AUDIT_CHECKS} technical checks in total.`,
       href: '/features/site-audit',
       label: 'See the site audit',
     },
@@ -799,7 +800,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'OpenSEO’s site audit runs its own crawler with 59 technical checks and a health score, plus Lighthouse mobile and desktop tests. Every issue is explained in the audit checks docs.',
+      body: `OpenSEO’s site audit runs its own crawler with ${AUDIT_CHECKS} technical checks and a health score, plus Lighthouse mobile and desktop tests. Every issue is explained in the audit checks docs.`,
       href: '/features/site-audit',
       label: 'See the site audit',
     },
@@ -1241,7 +1242,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'OpenSEO’s SEO audit puts all of this on one page for any domain: findings in order of importance, traffic and authority, keywords close to the top 3, a keyword gap and a backlink gap with the closest competitors, and the backlink profile. Its site audit crawls your own pages with 59 technical checks.',
+      body: `OpenSEO’s SEO audit puts all of this on one page for any domain: findings in order of importance, traffic and authority, keywords close to the top 3, a keyword gap and a backlink gap with the closest competitors, and the backlink profile. Its site audit crawls your own pages with ${AUDIT_CHECKS} technical checks.`,
       href: '/tools/seo-audit',
       label: 'Run an SEO audit',
     },
@@ -2245,7 +2246,7 @@ export const terms: GlossaryTerm[] = [
       ],
     },
     openseo: {
-      body: 'The page analyser checks a single page’s title, description and headings, and the site audit runs 59 technical checks across the whole site.',
+      body: `The page analyser checks a single page’s title, description and headings, and the site audit runs ${AUDIT_CHECKS} technical checks across the whole site.`,
       href: '/tools/on-page-seo-audit',
       label: 'Open the page analyser',
     },

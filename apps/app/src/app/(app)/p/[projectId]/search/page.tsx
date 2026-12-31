@@ -246,7 +246,7 @@ function SearchConsoleReport({ projectId, sync }: { projectId: string; sync: Syn
         ]}
       />
       <TabPanel id="striking" hidden={tab !== "striking"}>
-        {report.data && <StrikingTable projectId={projectId} rows={report.data.striking} />}
+        {report.data && <StrikingTable key={JSON.stringify(params)} projectId={projectId} rows={report.data.striking} />}
       </TabPanel>
       <TabPanel id="keywords" hidden={tab !== "keywords"}>
         {tab === "keywords" && <StoredKeywords projectId={projectId} sync={sync} />}

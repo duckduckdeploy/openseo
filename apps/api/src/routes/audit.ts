@@ -18,6 +18,7 @@ import {
   MAX_AUDIT_PAGES,
   MAX_RENDERED_PAGES,
   MAX_TOOL_PAGES,
+  overRenderLimit,
   requireAudit,
   startAudit,
   TOOL_AUDITS_KEPT,
@@ -120,7 +121,7 @@ export async function auditRoutes(app: FastifyInstance) {
   });
 
   // The crawl itself is free. Rendering ($0.02 a page) and the fallback for blocked pages ($0.03 a
-  // page) are paid at YepAPI, up to the audit's cost cap.
+  // page) are paid at HybridAPI, up to the audit's cost cap.
   app.post<{ Params: { projectId: string }; Querystring: { dryRun?: string } }>("/projects/:projectId/audits", async (request, reply) => {
     const user = await requireUser(request);
     const project = await requireProject(user.id, request.params.projectId);
@@ -178,13 +179,15 @@ export async function auditRoutes(app: FastifyInstance) {
     const user = await requireUser(request);
     const project = await requireProject(user.id, request.params.projectId);
     const input = parse(settingsInput, request.body ?? {});
-    if (input.renderMode === "always" && (input.maxPages ?? 0) > MAX_RENDERED_PAGES) {
+    const current = await auditSettingsOf(project.id);
+    // Checked together with what is already saved, so the two cannot be set past the limit one at a time.
+    const changesLimit = input.renderMode !== undefined || input.maxPages !== undefined;
+    if (changesLimit && overRenderLimit(input.renderMode ?? current?.renderMode ?? "auto", input.maxPages ?? current?.maxPages ?? 0)) {
       throw badRequest(`Audits that render every page are limited to ${MAX_RENDERED_PAGES} pages`);
     }
-    const current = await auditSettingsOf(project.id);
-    const nextSchedule = input.schedule ?? current?.schedule ?? "weekly";
+    const nextSchedule = input.schedule ?? current?.schedule ?? "manual";
     const scheduleChanged = !current || (input.schedule !== undefined && input.schedule !== current.schedule);
-    const values = { ...input, updatedAt: new Date(), ...(scheduleChanged ? { nextRunAt: firstRunAt(nextSchedule) } : {}) };
+    const values = { ...input, schedule: nextSchedule, updatedAt: new Date(), ...(scheduleChanged ? { nextRunAt: firstRunAt(nextSchedule) } : {}) };
     const [saved] = await dataDb
       .insert(schema.auditSettings)
       .values({ projectId: project.id, ...values })

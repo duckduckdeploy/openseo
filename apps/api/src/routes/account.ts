@@ -2,10 +2,12 @@ import { and, desc, eq, gte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { db, schema } from "../db";
+import { signUpsOpen } from "../lib/auth";
 import { requireSessionUser, requireUser } from "../lib/context";
 import { encrypt, newApiKey } from "../lib/crypto";
 import { badRequest, notFound, parse, uuidParam } from "../lib/errors";
 import { env } from "../env";
+import { canSendMail } from "../lib/mail";
 import { monthStart, verifyYepKey } from "../lib/yep";
 
 async function settingsFor(userId: string) {
@@ -20,6 +22,9 @@ async function settingsFor(userId: string) {
 }
 
 export async function accountRoutes(app: FastifyInstance) {
+  // Public: what the sign-in pages offer on this install.
+  app.get("/auth-options", async () => ({ ok: true, data: { signUps: await signUpsOpen(), passwordReset: canSendMail } }));
+
   app.get("/me", async (request) => {
     const user = await requireUser(request);
     return {
@@ -33,7 +38,7 @@ export async function accountRoutes(app: FastifyInstance) {
     };
   });
 
-  // Store (or replace) the user's YepAPI key. The key is checked first and never returned.
+  // Store (or replace) the user's HybridAPI key. The key is checked first and never returned.
   app.put("/settings/yepapi-key", async (request) => {
     const user = await requireSessionUser(request);
     const { apiKey } = parse(z.object({ apiKey: z.string().trim().min(8).max(200) }), request.body);

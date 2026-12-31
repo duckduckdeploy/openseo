@@ -80,7 +80,7 @@ export default function LocalSeoTutorial() {
             reaches.
           </p>
         </Step>
-        <Step title="Confirm the price and run">
+        <Step title="Confirm and run">
           <p>
             Each point is one Maps search at $0.07: 3×3 is $0.63, 5×5 is $1.75, 7×7 is $3.43 and 9×9 is $5.67. Click{' '}
             <Ui>Run grid</Ui> and confirm. You can cancel a running grid; points already searched are kept and billed.

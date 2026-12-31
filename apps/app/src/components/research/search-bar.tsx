@@ -11,19 +11,24 @@ import { api } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
 import type { Project } from "@/lib/hooks";
 import { LANGUAGES, type Market, marketFor, marketFromParams, marketParams, projectMarket, saveMarketCookie } from "@/lib/scope";
+import { spendApprovals, viewKey } from "@/lib/spend-approval";
 
 type ParamValue = string | number | boolean | null | undefined;
 
 /**
  * Moves a research page to another view by changing its URL. The URL is the whole view: every
  * page reads what to show from it, so a search is a navigation the back button can undo.
+ *
+ * `spend` says whether the new view may buy its data: "approve" for a search the user submits (the
+ * default), "keep" for changes within a view such as tabs and filters (the default with `replace`),
+ * "ask" for settings that would run everything again.
  */
 export function useToolNav() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   return useCallback(
-    (patch: Record<string, ParamValue>, { replace = false, reset = false }: { replace?: boolean; reset?: boolean } = {}) => {
+    (patch: Record<string, ParamValue>, { replace = false, reset = false, spend = replace ? "keep" : "approve" }: { replace?: boolean; reset?: boolean; spend?: "approve" | "keep" | "ask" } = {}) => {
       // reset: start from the market only, dropping the previous view's filters and tabs.
       const next = new URLSearchParams();
       for (const [key, value] of params.entries()) if (!reset || ["country", "lang", "loc"].includes(key)) next.set(key, value);
@@ -31,6 +36,7 @@ export function useToolNav() {
         if (value === undefined || value === null || value === "" || value === false) next.delete(key);
         else next.set(key, value === true ? "1" : String(value));
       }
+      if (spend === "approve" || (spend === "keep" && spendApprovals.isApproved(viewKey(pathname, params)))) spendApprovals.approve(viewKey(pathname, next));
       const query = next.toString();
       const href = `${pathname}${query ? `?${query}` : ""}`;
       if (replace) router.replace(href, { scroll: false });
@@ -79,7 +85,7 @@ export function useChangeMarket() {
   return useCallback(
     (market: Market) => {
       saveMarketCookie(market);
-      nav({ ...marketParams(market), loc: market.area?.code ?? null });
+      nav({ ...marketParams(market), loc: market.area?.code ?? null }, { spend: "ask" });
     },
     [nav],
   );

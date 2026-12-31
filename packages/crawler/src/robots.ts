@@ -181,6 +181,7 @@ export async function discoverSitemapUrls(
           bytes = gunzipSync(bytes, { maxOutputLength: limits.maxBytes });
         } catch (err) {
           if ((err as { code?: unknown }).code === 'ERR_BUFFER_TOO_LARGE') tooLarge.push(item.url);
+          else failed.push({ url: item.url, status: res.status, fromIndex: item.depth > 0 });
           continue;
         }
       }

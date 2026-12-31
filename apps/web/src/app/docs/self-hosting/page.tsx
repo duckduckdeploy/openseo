@@ -33,7 +33,7 @@ cp .env.example .env`;
 const serverEnv = `# .env on a server with the domain example.com
 AUTH_SECRET=...
 ENCRYPTION_KEY=...
-POSTGRES_PASSWORD=...           # a long random password
+POSTGRES_PASSWORD=...           # letters and digits: openssl rand -hex 32
 
 OPENSEO_DOMAIN=example.com
 APP_URL=https://app.example.com
@@ -48,13 +48,21 @@ docker compose up -d --build        # add --profile https on a server`;
 
 const backup = `# Back up both databases to files: accounts and keys, then project data
 docker compose exec -T postgres pg_dump -U openseo openseo | gzip > openseo-$(date +%F).sql.gz
-docker compose exec -T postgres pg_dump -U openseo openseo_data | gzip > openseo_data-$(date +%F).sql.gz
+docker compose exec -T postgres pg_dump -U openseo openseo_data | gzip > openseo_data-$(date +%F).sql.gz`;
 
-# Restore them into an empty install
-gunzip -c openseo-2026-10-15.sql.gz | docker compose exec -T postgres psql -U openseo openseo
-gunzip -c openseo_data-2026-10-15.sql.gz | docker compose exec -T postgres psql -U openseo openseo_data`;
+const restore = `# In a new install with your old .env, before its first full start: only the database
+docker compose up -d --wait postgres
+docker compose exec -T postgres createdb -U openseo openseo_data
+
+# Load both files. Each one loads completely or not at all
+gunzip -c openseo-2026-10-15.sql.gz | docker compose exec -T postgres psql -q -1 -v ON_ERROR_STOP=1 -U openseo openseo
+gunzip -c openseo_data-2026-10-15.sql.gz | docker compose exec -T postgres psql -q -1 -v ON_ERROR_STOP=1 -U openseo openseo_data
+
+# Then start the rest
+docker compose up -d --build        # add --profile https on a server`;
 
 const fromSource = `pnpm install
+cp .env.example .env                # then set AUTH_SECRET and ENCRYPTION_KEY
 docker compose up -d postgres       # or point DATABASE_URL at your own Postgres
 pnpm db:migrate
 pnpm dev`;
@@ -156,7 +164,8 @@ export default function SelfHostingPage() {
         <p>
           If a proxy such as Cloudflare sits in front of the server, use its full, strict TLS mode and add{' '}
           <code>CLIENT_IP_HEADER=cf-connecting-ip</code> (or your proxy&apos;s equivalent) to <code>.env</code>, so rate
-          limits see each visitor&apos;s real address. Only do this if nothing but the proxy can reach the server; a
+          limits see each visitor&apos;s real address. Without another proxy there is nothing to set: Caddy passes the
+          address on. Only do this if nothing but the proxy can reach the server; a
           header a visitor could set themselves would let them choose their own address.
         </p>
       </Callout>
@@ -177,6 +186,12 @@ export default function SelfHostingPage() {
         <code>ENCRYPTION_KEY</code>. On a server, run the backup command nightly with cron and copy the files off the
         machine.
       </p>
+      <h3 id="restore">Restoring</h3>
+      <CodeBlock label="Terminal" code={restore} />
+      <p>
+        Restore into empty databases only. If OpenSEO has already started there, its tables exist and the load stops with
+        an error.
+      </p>
 
       <h2 id="settings">Settings</h2>
       <DocTable
@@ -185,14 +200,24 @@ export default function SelfHostingPage() {
         mono={[0]}
         rows={[
           ['GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET', 'Lets users connect Search Console. See Set up Google sign-in.'],
+          ['ALLOW_SIGN_UPS', 'Set it to false to close sign-ups. The first account can still be created, so your install is yours alone.'],
+          ['SMTP_URL, EMAIL_FROM', 'Outgoing email, such as smtps://user:password@smtp.example.com:465, so people can reset a forgotten password.'],
           ['API_BIND, APP_BIND, WEB_BIND', 'Which address each service listens on. 127.0.0.1 by default, so only this machine can reach them.'],
-          ['POSTGRES_PASSWORD', 'The database password. Set a long random one on a server.'],
+          ['POSTGRES_PASSWORD', 'The database password. Set a long random one on a server before the first start, in letters and digits only: it becomes part of a URL.'],
         ]}
       />
       <p>
         After changing <code>.env</code>, run <code>docker compose up -d</code> again. See{' '}
         <Link href="/docs/google-setup">Set up Google sign-in</Link>.
       </p>
+
+      <h3 id="password">A forgotten password</h3>
+      <p>
+        With <code>SMTP_URL</code> and <code>EMAIL_FROM</code> set, <strong>Forgot your password?</strong> on the sign-in
+        page emails a link. Without email, run this on the server; it prints a new password and signs the account out
+        everywhere:
+      </p>
+      <CodeBlock label="Terminal" code="docker compose exec api node_modules/.bin/tsx scripts/reset-password.ts you@example.com" />
 
       <h2 id="source">From source, for development</h2>
       <CodeBlock label="Terminal" code={fromSource} />

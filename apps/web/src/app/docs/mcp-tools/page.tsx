@@ -40,8 +40,8 @@ export default function McpToolsPage() {
         head={head}
         mono={[2]}
         rows={[
-          ['whoami', 'The signed-in user and whether a YepAPI key is connected.', 'free'],
-          ['get_balance', 'Remaining YepAPI balance, whether auto top-up is on, and this month’s paid calls and spend.', 'free'],
+          ['whoami', 'The signed-in user and whether a HybridAPI key is connected.', 'free'],
+          ['get_balance', 'Remaining HybridAPI balance, whether auto top-up is on, and this month’s paid calls and spend.', 'free'],
           ['get_usage', "This month's spend, by feature.", 'free'],
           ['list_projects', 'Projects with website, market and language.', 'free'],
           ['create_project', 'Create a project. The country is worked out from location_code.', 'free'],
@@ -55,7 +55,7 @@ export default function McpToolsPage() {
       <h2 id="lookups">Paid lookups</h2>
       <p>
         The 30 lookups share their names with the REST <code>/lookups/:name</code> routes. Their inputs are listed in
-        each tool&apos;s schema. Prices are YepAPI&apos;s; &quot;per 100&quot; prices are billed on rows returned, so
+        each tool&apos;s schema. Prices are HybridAPI&apos;s; &quot;per 100&quot; prices are billed on rows returned, so
         the figure for the default size is the most it can cost.
       </p>
       <DocTable
@@ -65,8 +65,8 @@ export default function McpToolsPage() {
         rows={[
           ['keyword_ideas', 'Ideas or related keywords for a seed, with volume, CPC, difficulty, intent and trend.', '$0.03 + $0.03/100 (150: $0.08)'],
           ['keyword_metrics', 'Figures for your own list of up to 700 keywords, or 100 for a city.', '$0.03 + $0.03/100; city $0.15'],
-          ['serp', 'Live Google results and SERP features for a query, from a country, city or point.', '$0.01 per 10 results'],
-          ['serp_features', 'For up to 100 keywords: the SERP features on the first page, the sites each AI Overview cites, and which features your domain owns.', '$0.01 per keyword'],
+          ['serp', 'Live Google results and SERP features for a query, from a country, city or point, with time and newest-first filters.', '$0.01 per 10 results; $0.03 with an operator such as site:'],
+          ['serp_features', 'For up to 100 keywords: the SERP features on the first page, the sites each AI Overview cites, and which features your domain owns.', '$0.01 per keyword; $0.03 with an operator'],
           ['autocomplete', 'Google autocomplete suggestions.', '$0.01'],
           ['keyword_difficulty', 'Keyword difficulty for up to 1,000 keywords at once.', '$0.03 + $0.03/100'],
           ['keyword_trends', 'Google Trends interest for up to 5 keywords.', '$0.02'],
@@ -167,7 +167,7 @@ export default function McpToolsPage() {
       <h2 id="google">Search Console</h2>
       <p>
         These read the project&apos;s own Google data. The user connects Google in the dashboard under Search
-        performance; an agent cannot. They are free and spend nothing from YepAPI. See{' '}
+        performance; an agent cannot. They are free and spend nothing from HybridAPI. See{' '}
         <Link href="/docs/tutorials/search-console">Use your Search Console data</Link>.
       </p>
       <DocTable

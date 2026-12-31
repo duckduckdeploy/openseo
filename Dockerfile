@@ -6,8 +6,9 @@
 # Build arguments are baked into the two Next.js apps, so changing them needs a rebuild.
 
 FROM node:26-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH COREPACK_ENABLE_DOWNLOAD_PROMPT=0 NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && corepack prepare pnpm@10.30.3 --activate
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH NEXT_TELEMETRY_DISABLED=1
+# Node no longer ships Corepack. Keep the version in step with packageManager in package.json.
+RUN npm install -g pnpm@10.30.3
 WORKDIR /openseo
 
 # ── Dependencies, cached until a package.json or the lockfile changes ────────

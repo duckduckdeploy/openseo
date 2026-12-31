@@ -63,9 +63,24 @@ export function effectivePort(u: URL): number {
   return u.protocol === 'https:' ? 443 : 80;
 }
 
-function globToRegExp(glob: string): RegExp {
-  const escaped = glob.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-  return new RegExp(`^${escaped}$`);
+/**
+ * Whole-string wildcard match, `*` standing for any characters. Patterns come from users, so this
+ * takes the first place each literal part fits instead of a RegExp, which could backtrack for minutes.
+ */
+function matchesGlob(text: string, glob: string): boolean {
+  const parts = glob.split('*');
+  const first = parts[0] ?? '';
+  if (parts.length === 1) return text === glob;
+  const last = parts[parts.length - 1] ?? '';
+  if (text.length < first.length + last.length || !text.startsWith(first) || !text.endsWith(last)) return false;
+  const end = text.length - last.length;
+  let from = first.length;
+  for (const part of parts.slice(1, -1)) {
+    const at = text.indexOf(part, from);
+    if (at === -1 || at + part.length > end) return false;
+    from = at + part.length;
+  }
+  return true;
 }
 
 export function matchesPattern(url: string, pattern: UrlPattern): boolean {
@@ -73,11 +88,10 @@ export function matchesPattern(url: string, pattern: UrlPattern): boolean {
     pattern.lastIndex = 0;
     return pattern.test(url);
   }
-  const re = globToRegExp(pattern);
-  if (/^https?:\/\//i.test(pattern)) return re.test(url);
+  if (/^https?:\/\//i.test(pattern)) return matchesGlob(url, pattern);
   try {
     const u = new URL(url);
-    return re.test(u.pathname + u.search);
+    return matchesGlob(u.pathname + u.search, pattern);
   } catch {
     return false;
   }

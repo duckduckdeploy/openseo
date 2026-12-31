@@ -21,6 +21,8 @@ export type Estimate = { min: number; max: number | null; formula?: string };
 /** `partial`: some paid parts failed; the result is returned but not cached. */
 type Result = { data: unknown; costUsd: number; partial?: boolean };
 
+export type RunPart = (name: string, input: unknown) => Promise<Result>;
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export type Lookup<S extends z.ZodObject = z.ZodObject> = {
@@ -32,14 +34,18 @@ export type Lookup<S extends z.ZodObject = z.ZodObject> = {
   ttl: number;
   input: S;
   estimate: (input: z.infer<S>, project: Project) => Estimate;
-  /** `maxCostUsd` is passed only to lookups without an upper price (estimate.max null), which must stay under it while running. */
-  run: (yep: YepApi, input: z.infer<S>, project: Project, limits: { maxCostUsd?: number }) => Promise<Result>;
+  /**
+   * `maxCostUsd` is passed only to lookups without an upper price (estimate.max null), which must stay
+   * under it while running. `part` runs another lookup for the same user and market through the cache:
+   * what the user already bought is reused for free.
+   */
+  run: (yep: YepApi, input: z.infer<S>, project: Project, context: { maxCostUsd?: number; part: RunPart }) => Promise<Result>;
 };
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 
-const locationCode = z.number().int().positive().optional().describe("YepAPI location code. Defaults to the project's market.");
+const locationCode = z.number().int().positive().optional().describe("HybridAPI location code. Defaults to the project's market.");
 const language = z.string().min(2).max(10).optional().describe("Language code, e.g. en. Defaults to the project's language.");
 const domain = zDomain().describe("Domain, e.g. example.com");
 const target = zTarget().describe("Domain, subdomain, or a full URL for one exact page");
@@ -146,13 +152,15 @@ export const lookups: Lookup[] = [
     name: "serp",
     title: "Google results",
     description:
-      "Live Google results for a query: organic results plus SERP features (featured snippet, People Also Ask, local pack and more). $0.01 per 10 results. Set one of locationCode, locationName or coordinates for city-level results.",
+      "Live Google results for a query: organic results plus SERP features (featured snippet, People Also Ask, local pack and more). $0.01 per 10 results, or $0.03 when the query uses site:, inurl:, intitle:, intext:, allinurl:, allintitle: or filetype:. time and sortByDate find recent results at no extra cost. Set one of locationCode, locationName or coordinates for city-level results.",
     feature: "serp",
     ttl: HOUR,
     input: z.object({
       query: zQuery(),
       depth: z.number().int().min(10).max(100).default(20),
       device: z.enum(["desktop", "mobile"]).default("desktop"),
+      time: z.enum(["hour", "day", "week", "month", "year"]).optional().describe("Only results from the past hour, day, week, month or year"),
+      sortByDate: z.boolean().optional().describe("Newest results first"),
       locationName: z.string().max(200).optional().describe('e.g. "Austin,Texas,United States"'),
       latitude: z.number().min(-90).max(90).optional(),
       longitude: z.number().min(-180).max(180).optional(),
@@ -167,7 +175,7 @@ export const lookups: Lookup[] = [
           : i.locationName
             ? { location_name: i.locationName }
             : { location_code: i.locationCode ?? p.locationCode };
-      const res = await yep.serp.google({ query: i.query, depth: i.depth, device: i.device, language: i.language ?? p.language, ...where });
+      const res = await yep.serp.google({ query: i.query, depth: i.depth, device: i.device, language: i.language ?? p.language, time: i.time, sort_by_date: i.sortByDate || undefined, ...where });
       return { data: normalizeSerp(res.data), costUsd: res.costUsd };
     },
   }),
@@ -188,7 +196,7 @@ export const lookups: Lookup[] = [
     name: "serp_features",
     title: "SERP features and AI Overviews",
     description:
-      "For up to 100 keywords: which SERP features Google shows on the first page (AI Overview, featured snippet, People Also Ask, local pack, video and more), the pages each AI Overview cites, and, when a domain is given, the features it owns, whether the AI Overview cites it and its organic position in the top 10. $0.01 per keyword.",
+      "For up to 100 keywords: which SERP features Google shows on the first page (AI Overview, featured snippet, People Also Ask, local pack, video and more), the pages each AI Overview cites, and, when a domain is given, the features it owns, whether the AI Overview cites it and its organic position in the top 10. $0.01 per keyword, $0.03 for one with an operator such as site:.",
     feature: "serp",
     ttl: 6 * HOUR,
     input: z.object({
@@ -199,8 +207,9 @@ export const lookups: Lookup[] = [
       language,
     }),
     estimate: (i) => {
-      const each = estimateCost("/v1/serp/google", { query: i.keywords[0] ?? "", depth: 10 });
-      return { min: sum(...i.keywords.map(() => each.min)), max: sum(...i.keywords.map(() => each.max ?? each.min)), formula: `$${each.min.toFixed(2)} per keyword` };
+      // Keywords with an operator such as site: cost more than the rest.
+      const total = sum(...i.keywords.map((query) => estimateCost("/v1/serp/google", { query, depth: 10 }).min));
+      return { min: total, max: total, formula: "$0.01 per keyword, $0.03 with an operator such as site:" };
     },
     run: async (yep, i, p) => {
       const own = i.domain ?? null;
@@ -263,7 +272,7 @@ export const lookups: Lookup[] = [
     estimate: (i) => est(estimateCost("/v1/seo/trends", { keywords: i.keywords })),
     run: async (yep, i, p) => {
       const res = await yep.keywords.trends({ keywords: i.keywords, location: (i.country ?? p.country).toLowerCase() });
-      // YepAPI sometimes answers with one blank point ({ date: "", values: [] }). Don't cache that as a result.
+      // HybridAPI sometimes answers with one blank point ({ date: "", values: [] }). Don't cache that as a result.
       if (!res.data.timeline?.some((point) => point.date && point.values?.length)) {
         throw new AppError(502, "upstream_empty", "Google Trends returned no data for these keywords. Try again later.");
       }
@@ -334,7 +343,7 @@ export const lookups: Lookup[] = [
     run: async (yep, i, p) => {
       const domains = [...new Set(i.domains)];
       const res = await yep.domain.traffic({ targets: domains, location: (i.country ?? p.country).toLowerCase(), language: i.language ?? p.language });
-      // Returned in the order asked, with a zero row for any domain YepAPI left out.
+      // Returned in the order asked, with a zero row for any domain HybridAPI left out.
       const byDomain = new Map((res.data.domains ?? []).map((row) => [row.domain.toLowerCase(), row]));
       const rows = domains.map((d) => byDomain.get(d) ?? { domain: d, organicKeywords: 0, organicTraffic: 0, paidKeywords: 0, paidTraffic: 0 });
       return { data: { domains: rows }, costUsd: res.costUsd };
@@ -344,7 +353,7 @@ export const lookups: Lookup[] = [
     name: "domain_keywords",
     title: "Domain keywords",
     description:
-      "Keywords a domain ranks for, with position, ranking URL, volume and estimated traffic. Filter by position range or by URL path (pathPrefix for a subfolder, exactPath for one page).",
+      "Keywords a domain ranks for, with position, ranking URL, volume and estimated traffic. Filter by position range or by URL path (pathPrefix for a subfolder, exactPath for one page). Sorted by traffic, it covers positions 1 to 20 unless you set a position range.",
     feature: "domain_overview",
     ttl: DAY,
     input: z.object({
@@ -361,10 +370,10 @@ export const lookups: Lookup[] = [
     }),
     estimate: (i) => est(estimateCost("/v1/seo/domain/keywords", { domain: i.domain, limit: i.limit })),
     run: async (yep, i, p) => {
-      // YepAPI cannot sort by traffic. Nearly all of a domain's traffic comes from keywords in the
+      // HybridAPI cannot sort by traffic. Nearly all of a domain's traffic comes from keywords in the
       // top 20, so "most traffic" asks for those by volume and ranks them by traffic here.
       const byTraffic = i.sort === "traffic:desc";
-      const maxPosition = i.maxPosition ?? (byTraffic ? 20 : undefined);
+      const maxPosition = i.maxPosition ?? (byTraffic && i.minPosition == null ? 20 : undefined);
       const filters: KeywordFilter[] = [];
       if (i.minPosition != null) filters.push({ field: "position", op: ">=", value: i.minPosition });
       if (maxPosition != null) filters.push({ field: "position", op: "<=", value: maxPosition });
@@ -901,16 +910,12 @@ lookups.push(
       const { first, gaps } = auditParts(i, ["competitor-a.com", "competitor-b.com"]);
       return addEstimates(...[...Object.values(first), ...Object.values(gaps)].map(([name, input]) => partOf(name).estimate(partOf(name).input.parse(input), p)));
     },
-    run: async (yep, i, p) => {
+    run: async (_yep, i, _p, { part }) => {
       let costUsd = 0;
       const errors: { part: string; message: string }[] = [];
       const runParts = async <K extends string>(parts: Record<K, readonly [string, object]>) => {
         const keys = Object.keys(parts) as K[];
-        const settled = await Promise.allSettled(keys.map((key) => {
-          const [name, input] = parts[key];
-          const lookup = partOf(name);
-          return lookup.run(yep, lookup.input.parse(input), p, {});
-        }));
+        const settled = await Promise.allSettled(keys.map((key) => part(parts[key][0], parts[key][1])));
         const out = {} as Record<K, any>;
         settled.forEach((result, index) => {
           const key = keys[index] as K;

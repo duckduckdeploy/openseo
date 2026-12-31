@@ -84,7 +84,7 @@ export async function signUp(name = "Tester"): Promise<{ api: Client; cookie: st
   return { api, cookie, email, userId: me.user.id };
 }
 
-/** A signed-up user with a YepAPI key and one project in the US market. */
+/** A signed-up user with a HybridAPI key and one project in the US market. */
 export async function readyUser(project: Record<string, unknown> = {}) {
   const user = await signUp();
   await user.api.ok("PUT", "/settings/yepapi-key", { apiKey: YEP_KEY });

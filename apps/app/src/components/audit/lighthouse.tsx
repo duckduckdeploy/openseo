@@ -30,7 +30,7 @@ function SeverityBadge({ severity }: { severity: Severity }) {
   return <Badge tone={severityTone[severity]}>{severity}</Badge>;
 }
 
-// YepAPI documents scores as 0–1; accept 0–100 too so a change of scale cannot show "1 out of 100".
+// HybridAPI documents scores as 0–1; accept 0–100 too so a change of scale cannot show "1 out of 100".
 const toHundred = (score: number | null | undefined) => (score == null ? null : score <= 1 ? score * 100 : score);
 const plain = (markdown: string) => markdown.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 

@@ -5,7 +5,7 @@ export type PriceRule =
   /** Fixed price per successful call. */
   | { kind: 'flat'; usd: number }
   /** Billed per page of results from the requested `depth`, rounded up to the next page. */
-  | { kind: 'perPage'; usdPerPage: number; pageSize: number; defaultDepth: number; maxDepth: number }
+  | { kind: 'perPage'; usdPerPage: number; pageSize: number; defaultDepth: number; maxDepth: number; operatorUsdPerPage?: number; }
   /**
    * `baseUsd + per100Usd * rows / 100`, on rows actually returned, rounded up
    * to the next whole cent and never below `minUsd`.
@@ -29,7 +29,7 @@ const volume = (
   unit: string,
   extra: { minUsd?: number; clickstreamDoubles?: boolean } = {},
 ): PriceRule => ({ kind: 'volume', baseUsd, per100Usd, unit, ...extra });
-const serpPages: PriceRule = {
+const serpPages: Extract<PriceRule, { kind: 'perPage' }> = {
   kind: 'perPage',
   usdPerPage: 0.01,
   pageSize: 10,
@@ -37,9 +37,19 @@ const serpPages: PriceRule = {
   maxDepth: 100,
 };
 
-/** Documented USD prices, from the YepAPI billing catalog and endpoint pages. */
+/** Google searches that use one of these operators cost $0.03 a page (since 31 December 2026). */
+const OPERATORS = /(?<![\p{L}\p{N}_-])site:|(?<![\p{L}\p{N}_])(?:inurl|intitle|intext|allinurl|allintitle|filetype):/iu;
+
+/**
+ * Whether HybridAPI bills a Google query at the operator price. Excluding a site (`-site:`),
+ * quotes, `before:` and `after:` do not raise it. The docs do not say what the other operators cost
+ * with a minus or inside quotes; those count as raised, so a price is never understated.
+ */
+export const hasPricedOperator = (query: string): boolean => OPERATORS.test(query);
+
+/** Documented USD prices, from the HybridAPI billing catalog and endpoint pages. */
 export const pricing: Readonly<Record<YepEndpoint, PriceRule>> = {
-  '/v1/serp/google': serpPages,
+  '/v1/serp/google': { ...serpPages, operatorUsdPerPage: 0.03 },
   '/v1/serp/google-autocomplete': flat(0.01),
   '/v1/serp/google-ai-mode': flat(0.01),
   '/v1/serp/bing': serpPages,
@@ -147,6 +157,12 @@ function pageCount(rule: Extract<PriceRule, { kind: 'perPage' }>, depth: unknown
   return Math.ceil(clamped / rule.pageSize);
 }
 
+/** Price of one page of results for this query, in cents. */
+const pageCents = (rule: Extract<PriceRule, { kind: 'perPage' }>, params: Dict): number => {
+  const raised = rule.operatorUsdPerPage !== undefined && typeof params.query === 'string' && hasPricedOperator(params.query);
+  return Math.round((raised ? (rule.operatorUsdPerPage as number) : rule.usdPerPage) * 100);
+};
+
 /** `depth` as `/v1/maps/reviews` normalizes it: nearest 10, clamped to 10-150, default 50. */
 function reviewsDepth(depth: unknown): number {
   const requested = finite(depth) ?? 50;
@@ -211,7 +227,7 @@ function describe(rule: PriceRule): string {
     case 'flat':
       return `${usd(rule.usd)} per call`;
     case 'perPage':
-      return `${usd(rule.usdPerPage)} per ${rule.pageSize} results of depth (max depth ${rule.maxDepth})`;
+      return `${usd(rule.usdPerPage)} per ${rule.pageSize} results of depth (max depth ${rule.maxDepth})${rule.operatorUsdPerPage ? `, or ${usd(rule.operatorUsdPerPage)} when the query uses site:, inurl:, intitle:, intext:, allinurl:, allintitle: or filetype:` : ''}`;
     case 'volume': {
       const per = `${usd(rule.per100Usd)} per 100 ${rule.unit}`;
       const head = rule.baseUsd > 0 ? `${usd(rule.baseUsd)} per call + ${per}` : per;
@@ -233,7 +249,7 @@ export function estimateCost<E extends YepEndpoint>(
   params?: EndpointParams<E>,
 ): CostEstimate {
   const rule = pricing[endpoint];
-  if (rule === undefined) throw new RangeError(`Unknown YepAPI endpoint: ${String(endpoint)}`);
+  if (rule === undefined) throw new RangeError(`Unknown HybridAPI endpoint: ${String(endpoint)}`);
   const p = asDict(params);
   const formula = describe(rule);
   const range = (min: number, max: number | null): CostEstimate => ({
@@ -251,11 +267,8 @@ export function estimateCost<E extends YepEndpoint>(
     case 'tokens':
       return range(rule.minUsd, null);
     case 'perPage': {
-      const pageCents = Math.round(rule.usdPerPage * 100);
-      const max = fromCents(pageCount(rule, p.depth) * pageCents);
-      // stop_at_domain bills only the pages fetched, at least one.
-      const stops = typeof p.stop_at_domain === 'string' && p.stop_at_domain !== '';
-      return range(stops ? fromCents(pageCents) : max, max);
+      const price = fromCents(pageCount(rule, p.depth) * pageCents(rule, p));
+      return range(price, price);
     }
     case 'volume': {
       const doubled = rule.clickstreamDoubles === true && p.include_clickstream === true;
@@ -274,7 +287,7 @@ export interface CallCost {
 }
 
 /**
- * USD cost of a successful call. YepAPI reports a cost only on `/v1/ai/chat`
+ * USD cost of a successful call. HybridAPI reports a cost only on `/v1/ai/chat`
  * (`data.costUsd`); everything else is computed from the documented formula
  * and the response.
  */
@@ -294,21 +307,15 @@ export function computeCost<E extends YepEndpoint>(
       return { costUsd: rule.usd, costEstimated: true };
     case 'tokens': {
       const reported = finite(d.costUsd);
-      // YepAPI bills at least `minUsd` per request; a lower reported figure (the docs example
+      // HybridAPI bills at least `minUsd` per request; a lower reported figure (the docs example
       // shows $0.000162) is the raw token cost, so the minimum is what is charged.
       if (reported === undefined || reported < rule.minUsd) {
         return { costUsd: rule.minUsd, costEstimated: true };
       }
       return { costUsd: reported, costEstimated: false };
     }
-    case 'perPage': {
-      const pageCents = Math.round(rule.usdPerPage * 100);
-      const requested = pageCount(rule, p.depth);
-      const fetched = finite(d.pagesFetched);
-      // At least one page is billed even when the response reports none fetched.
-      const pages = fetched === undefined ? requested : Math.min(Math.max(fetched, 1), requested);
-      return { costUsd: fromCents(pages * pageCents), costEstimated: true };
-    }
+    case 'perPage':
+      return { costUsd: fromCents(pageCount(rule, p.depth) * pageCents(rule, p)), costEstimated: true };
     case 'volume': {
       const doubled = rule.clickstreamDoubles === true && p.include_clickstream === true;
       const rows = returnedRows(endpoint, d) ?? requestedRows(endpoint, p);

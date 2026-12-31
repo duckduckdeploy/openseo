@@ -8,6 +8,7 @@ import { hostOf } from "../lib/domain";
 import { conflict, isUniqueViolation, runInProgress } from "../lib/errors";
 import { mapLimit } from "../lib/pool";
 import { errorMessage, getYep, isFatalForRun, withUpstreamRetry } from "../lib/yep";
+import { beat, resumedElsewhere, stillRunning } from "./heartbeat";
 
 type Project = typeof schema.projects.$inferSelect;
 type Settings = typeof schema.aiSettings.$inferSelect;
@@ -89,13 +90,19 @@ export async function processAiRun(runId: string) {
     .select()
     .from(schema.aiPrompts)
     .where(and(eq(schema.aiPrompts.projectId, project.id), eq(schema.aiPrompts.active, true)));
-  const jobs = prompts.flatMap((prompt) => settings.models.map((model) => ({ prompt, model })));
+  // A run resumed after an interruption goes on from the answers it has: they are paid for.
+  const stored = await dataDb
+    .select({ promptId: schema.aiAnswers.promptId, model: schema.aiAnswers.model, error: schema.aiAnswers.error })
+    .from(schema.aiAnswers)
+    .where(eq(schema.aiAnswers.runId, runId));
+  const have = new Set(stored.map((answer) => `${answer.promptId}:${answer.model}`));
+  const jobs = prompts.flatMap((prompt) => settings.models.map((model) => ({ prompt, model }))).filter(({ prompt, model }) => !have.has(`${prompt.id}:${model}`));
 
   // Claimed only while still queued, so a cancel that lands first is not overwritten.
   const now = new Date();
   const [claimed] = await dataDb
     .update(schema.aiRuns)
-    .set({ status: "running", startedAt: now, heartbeatAt: now, total: jobs.length })
+    .set({ status: "running", startedAt: run.startedAt ?? now, heartbeatAt: now, total: stored.length + jobs.length, done: stored.length, failed: stored.filter((answer) => answer.error).length })
     .where(and(eq(schema.aiRuns.id, runId), eq(schema.aiRuns.status, "queued")))
     .returning({ id: schema.aiRuns.id });
   if (!claimed) return;
@@ -113,7 +120,7 @@ export async function processAiRun(runId: string) {
       answers: row?.done ?? null,
       failed: row?.failed ?? null,
       cost_usd: row?.costUsd ?? null,
-      prompts: new Set(jobs.map((job) => job.prompt.id)).size,
+      prompts: prompts.length,
       models: settings.models,
       web_search: settings.webSearch,
       error: error ?? null,
@@ -142,8 +149,9 @@ export async function processAiRun(runId: string) {
   // its ceiling by the amount one answer costs more than its reservation.
   const ceiling = run.maxCostUsd;
   const averages = ceiling == null ? new Map<string, number>() : await modelAverages(project.id, settings.models);
-  let spent = 0;
+  let spent = run.costUsd;
   let capped = false;
+  const stopBeating = beat(schema.aiRuns, runId, run.attempts);
 
   try {
   await mapLimit(jobs, ceiling == null ? 4 : 1, async ({ prompt, model }, index) => {
@@ -153,9 +161,8 @@ export async function processAiRun(runId: string) {
       return;
     }
     if (index % 8 === 0) {
-      const [current] = await dataDb.select({ status: schema.aiRuns.status }).from(schema.aiRuns).where(eq(schema.aiRuns.id, runId));
       // Cancelled, or failed by cleanup: either way nothing more is spent on it.
-      if (current?.status !== "running") {
+      if (!(await stillRunning(schema.aiRuns, runId, run.attempts))) {
         cancelled = true;
         return;
       }
@@ -224,8 +231,12 @@ export async function processAiRun(runId: string) {
     // "running" and the project blocked.
     fatal = `Stopped by an internal error: ${errorMessage(error)}`;
     return finish("failed", fatal);
+  } finally {
+    stopBeating();
   }
 
+  // Resumed by another worker meanwhile: the run is that one's to finish.
+  if (cancelled && (await resumedElsewhere(schema.aiRuns, runId, run.attempts))) return;
   if (cancelled) return finish("cancelled");
   // A partial run is not recorded as completed, so it does not skew the trend.
   if (capped) return finish("cancelled", `Stopped at the $${(ceiling as number).toFixed(2)} cost ceiling before every answer was collected`);

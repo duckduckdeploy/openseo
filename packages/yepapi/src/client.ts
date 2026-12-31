@@ -3,7 +3,7 @@ import { YepApiError } from './errors';
 import { computeCost, estimateCost, pricing } from './pricing';
 import type { EndpointData, EndpointParams, YepEndpoint } from './types/index';
 
-export const DEFAULT_BASE_URL = 'https://api.yepapi.com';
+export const DEFAULT_BASE_URL = 'https://api.hybridapi.com';
 
 export interface YepCallInfo {
   endpoint: YepEndpoint;
@@ -11,8 +11,9 @@ export interface YepCallInfo {
   /** HTTP status; 0 when no response was received. */
   status: number;
   /**
-   * 0 for failed calls YepAPI never bills. When the outcome is unknown (client timeout, abort
-   * mid-request, 2xx with an unusable body) it is the documented maximum, with `costEstimated`.
+   * 0 for failed calls HybridAPI never bills (any 4xx or 5xx answer). When the outcome is unknown
+   * (client timeout, connection lost or abort mid-request, 2xx with an unusable body) it is the
+   * documented maximum, or `chatCeilingUsd` for AI chat, with `costEstimated`.
    */
   costUsd: number;
   costEstimated: boolean;
@@ -24,9 +25,9 @@ export interface YepCallInfo {
 }
 
 export interface YepApiOptions {
-  /** `yep_sk_...` */
+  /** `ha_sk_...`, or `yep_sk_...` for keys made before the rename from YepAPI. */
   apiKey: string;
-  /** Default `https://api.yepapi.com`. */
+  /** Default `https://api.hybridapi.com`. */
   baseUrl?: string;
   /** Default: the global `fetch`. */
   fetch?: FetchLike;
@@ -40,11 +41,16 @@ export interface YepApiOptions {
   maxRetries?: number;
   /** Called once after every call, successful or not. Errors it throws are ignored. */
   onCall?: (info: YepCallInfo) => void | Promise<void>;
+  /**
+   * Highest likely USD price of an AI chat, which has no documented maximum. Used only to report a
+   * chat whose outcome is unknown; without it the documented minimum is reported.
+   */
+  chatCeilingUsd?: (params: EndpointParams<'/v1/ai/chat'>) => number | undefined;
   /** First backoff step. Default 500. */
   retryBaseDelayMs?: number;
   /** Cap for backoff. A longer `Retry-After` stops retrying and throws the 429. Default 30000. */
   retryMaxDelayMs?: number;
-  /** Identifies the calling app in YepAPI's usage logs, on every request. Optional; costs nothing. */
+  /** Identifies the calling app in HybridAPI's usage logs, on every request. Optional; costs nothing. */
   app?: YepAppInfo;
 }
 
@@ -164,7 +170,7 @@ export function createYepApi(options: YepApiOptions): YepApi {
     retryMaxDelayMs: options.retryMaxDelayMs ?? 30_000,
     appHeaders: appHeaders(options.app),
   };
-  const { onCall } = options;
+  const { onCall, chatCeilingUsd } = options;
 
   const report = (info: YepCallInfo): void => {
     if (onCall === undefined) return;
@@ -173,6 +179,14 @@ export function createYepApi(options: YepApiOptions): YepApi {
     } catch {
       // A failing usage hook must not fail the call.
     }
+  };
+
+  /** What a call that may have been billed is counted as. */
+  const unknownCost = <E extends YepEndpoint>(endpoint: E, params: EndpointParams<E>): number => {
+    const { min, max } = estimateCost(endpoint, params);
+    if (max !== null) return max;
+    const ceiling = endpoint === '/v1/ai/chat' ? chatCeilingUsd?.(params as EndpointParams<'/v1/ai/chat'>) : undefined;
+    return Math.max(min, ceiling ?? 0);
   };
 
   async function call<E extends YepEndpoint>(
@@ -220,19 +234,14 @@ export function createYepApi(options: YepApiOptions): YepApi {
     } catch (error) {
       const known = error instanceof YepApiError ? error : undefined;
       // The request may have completed (and been billed) upstream: count the documented
-      // maximum so usage logs and budgets do not undercount. Other failures are never billed.
-      const maybeBilled =
-        pricing[endpoint].kind !== 'free' &&
-        (known?.code === 'TIMEOUT' ||
-          known?.code === 'INVALID_RESPONSE' ||
-          (known?.code === 'ABORTED' && known.requestSent !== false));
-      const estimate = maybeBilled ? estimateCost(endpoint, params) : undefined;
+      // maximum so usage logs and budgets do not undercount. An error answer (4xx, 5xx) is never billed.
+      const maybeBilled = pricing[endpoint].kind !== 'free' && known?.isOutcomeUnknown === true;
       report({
         endpoint,
         ok: false,
         status: known?.status ?? 0,
-        costUsd: estimate === undefined ? 0 : (estimate.max ?? estimate.min),
-        costEstimated: estimate !== undefined,
+        costUsd: maybeBilled ? unknownCost(endpoint, params) : 0,
+        costEstimated: maybeBilled,
         ms: Date.now() - started,
         attempts: known?.attempts ?? 1,
         requestId: known?.requestId,

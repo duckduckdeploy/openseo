@@ -109,7 +109,7 @@ export default function AgentsTutorial() {
           ['"Audit acme.com, then summarise the critical issues with the URLs to fix."', 'start_site_audit, list_site_audits, get_site_audit, get_audit_issues'],
           ['"Run Lighthouse on our pricing page on mobile and list the three biggest savings."', 'lighthouse'],
           ['"Ask ChatGPT, Claude and Perplexity which plumbing software they recommend and tell me who gets cited."', 'ai_compare'],
-          ['"How much have we spent on OpenSEO this month, and what is left on YepAPI?"', 'get_usage, get_balance (both free)'],
+          ['"How much have we spent on OpenSEO this month, and what is left on HybridAPI?"', 'get_usage, get_balance (both free)'],
         ]}
       />
       <p>

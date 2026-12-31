@@ -1,4 +1,4 @@
-import { zDomain, zDomainOrNull, zKeyword, zKeywords, zQuery } from "@openseo/shared";
+import { languageFor, zDomain, zDomainOrNull, zKeyword, zKeywords, zQuery } from "@openseo/shared";
 import { isYepApiError } from "@openseo/yepapi";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -13,10 +13,10 @@ import { runLookup } from "./run-lookup";
 /**
  * Free tools on the public website: a few cheap lookups anyone can run without an account.
  *
- * They run as a built-in account that holds the site's own YepAPI key, so they reuse everything a
+ * They run as a built-in account that holds the site's own HybridAPI key, so they reuse everything a
  * user's lookup has: the price check, the shared cache (one visitor's result is free for the next),
  * the usage log and a monthly budget. On top of that, each visitor gets a few runs a day and the
- * whole feature stops for the day at a daily spend. Off unless PUBLIC_TOOLS_YEPAPI_KEY is set.
+ * whole feature stops for the day at a daily spend. Off unless PUBLIC_TOOLS_HYBRIDAPI_KEY is set.
  */
 export const PUBLIC_USER_ID = "public-tools";
 
@@ -81,18 +81,18 @@ export const PUBLIC_TOOLS = Object.keys(TOOLS) as PublicTool[];
 /** The most any single free run may cost. Every capped input above stays under it. */
 const MAX_RUN_USD = 0.1;
 
-export const publicToolsEnabled = () => Boolean(env.PUBLIC_TOOLS_YEPAPI_KEY);
+export const publicToolsEnabled = () => Boolean(env.PUBLIC_TOOLS_HYBRIDAPI_KEY);
 
 /** Creates or refreshes the built-in account with the current key and monthly budget. Run at startup. */
 export async function ensurePublicToolsAccount() {
-  if (!env.PUBLIC_TOOLS_YEPAPI_KEY) return;
+  if (!env.PUBLIC_TOOLS_HYBRIDAPI_KEY) return;
   await db
     .insert(schema.user)
     .values({ id: PUBLIC_USER_ID, name: "Free website tools", email: "public-tools@openseo.invalid", emailVerified: true })
     .onConflictDoNothing();
   const settings = {
-    yepapiKeyEnc: encrypt(env.PUBLIC_TOOLS_YEPAPI_KEY),
-    yepapiKeyHint: env.PUBLIC_TOOLS_YEPAPI_KEY.slice(-4),
+    yepapiKeyEnc: encrypt(env.PUBLIC_TOOLS_HYBRIDAPI_KEY),
+    yepapiKeyHint: env.PUBLIC_TOOLS_HYBRIDAPI_KEY.slice(-4),
     monthlyBudgetUsd: env.PUBLIC_TOOLS_MONTHLY_USD,
   };
   await db
@@ -147,7 +147,8 @@ export async function runPublicTool(tool: string, body: unknown, visitor: string
   }
   const remaining = takeRun(visitor);
   reservedUsd += MAX_RUN_USD;
-  const market: Market = { id: null, locationCode, country: input.country ?? "us", language: "en" };
+  const country = input.country ?? "us";
+  const market: Market = { id: null, locationCode, country, language: languageFor(country) };
   const { name, input: lookupInput } = (spec.lookup as (i: unknown) => { name: string; input: unknown })(input);
   try {
     const result = await runLookup(PUBLIC_USER_ID, market, name, lookupInput, { maxCostUsd: MAX_RUN_USD });
@@ -159,8 +160,8 @@ export async function runPublicTool(tool: string, body: unknown, visitor: string
     runsByVisitor.set(visitor, Math.max(0, (runsByVisitor.get(visitor) ?? 1) - 1));
     // The site's own key ran dry or broke: that is not the visitor's account, so do not say "your".
     if ((isYepApiError(error) && (error.isInsufficientBalance || error.isAuthError)) || (error instanceof AppError && error.code.startsWith("yepapi_") && error.status === 402)) {
-      console.warn(`Free tools: the site's YepAPI key failed (${error instanceof Error ? error.message : String(error)})`);
-      throw new AppError(503, "resting", "The free tools are resting for now. Sign up to run this on your own YepAPI account.");
+      console.warn(`Free tools: the site's HybridAPI key failed (${error instanceof Error ? error.message : String(error)})`);
+      throw new AppError(503, "resting", "The free tools are resting for now. Sign up to run this on your own HybridAPI account.");
     }
     throw error;
   } finally {

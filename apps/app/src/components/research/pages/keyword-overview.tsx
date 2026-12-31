@@ -29,7 +29,8 @@ import { compact, num } from "@/lib/api";
 import type { Project } from "@/lib/hooks";
 import { type LookupQuery, useLookupQuery } from "@/lib/lookup";
 import { countryByIso } from "@/lib/countries";
-import { languageFor, lookupMarket, type Market, marketName, toolLinks } from "@/lib/scope";
+import { languageFor } from "@openseo/shared";
+import { lookupMarket, type Market, marketName, toolLinks } from "@/lib/scope";
 import { safeHref } from "@/lib/url";
 
 type MetricsInput = { keywords: string[]; country?: string; cityLocationCode?: number; language?: string; includeClickstream?: boolean };
@@ -307,7 +308,7 @@ function GlobalVolume({ rows, loading }: { rows: { country: string; volume: numb
  * volume in other countries, matching and related terms, Google suggestions, the top 10 and the
  * authority of each of those pages. With a city or state, volume is local and the
  * results and suggestions are what searchers there see; difficulty, intent and the ideas stay
- * national, which is all YepAPI has below country level.
+ * national, which is all HybridAPI has below country level.
  */
 export function KeywordOverview({ project }: { project: Project }) {
   const params = useSearchParams();

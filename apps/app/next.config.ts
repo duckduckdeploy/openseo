@@ -8,6 +8,9 @@ const config: NextConfig = {
   transpilePackages: ["@openseo/shared"],
   // PostHog's API paths end in a slash.
   skipTrailingSlashRedirect: true,
+  // Next gives up on a forwarded request after 30 seconds. Lighthouse, large Maps grids and AI answers
+  // take longer, and would be billed without their result ever being shown.
+  experimental: { proxyTimeout: 300_000 },
   // The browser only ever talks to this origin; /api is forwarded to the API server.
   // No framing: the consent page approves connections with one click.
   async headers() {

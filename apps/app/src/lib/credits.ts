@@ -1,12 +1,12 @@
 /**
- * Running out of YepAPI credit. Most people start with the $5 free credit YepAPI gives new
+ * Running out of HybridAPI credit. Most people start with the $5 free credit HybridAPI gives new
  * accounts; once it is spent, every paid lookup fails with 402 `yepapi_no_credits` until they top
  * up. Any request that gets that answer announces it here, and the shell shows one top-up prompt
  * (see components/top-up.tsx) whichever tool hit it.
  */
 
-/** YepAPI's billing page (it asks to sign in first when needed). */
-export const YEPAPI_TOP_UP_URL = "https://www.yepapi.com/dashboard/billing";
+/** HybridAPI's billing page (it asks to sign in first when needed). */
+export const YEPAPI_TOP_UP_URL = "https://www.hybridapi.com/dashboard/billing";
 
 export const NO_CREDITS_CODE = "yepapi_no_credits";
 export const NO_CREDITS_EVENT = "openseo:no-credits";

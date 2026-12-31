@@ -106,7 +106,7 @@ describe("paid lookups", () => {
     expect(forB.cached).toBe(false);
   });
 
-  it("refuses a lookup whose worst case is above max_cost_usd, before calling YepAPI", async () => {
+  it("refuses a lookup whose worst case is above max_cost_usd, before calling HybridAPI", async () => {
     const { api, project } = await readyUser();
     const before = harness.fake.requests.length;
     const res = await api.post(`/projects/${project.id}/lookups/keyword_ideas?maxCostUsd=0.05`, { keyword: "x", limit: 500 });
@@ -168,7 +168,7 @@ describe("paid lookups", () => {
     expect(res.body.error?.code).toBe("yepapi_no_credits");
   });
 
-  it("cleans pasted domains and keywords before they reach YepAPI, and refuses invalid ones for free", async () => {
+  it("cleans pasted domains and keywords before they reach HybridAPI, and refuses invalid ones for free", async () => {
     const { api, project } = await readyUser();
     await api.ok("POST", `/projects/${project.id}/lookups/domain_overview`, { domain: " https//www.Clean-Me.com/blog?x=1 " });
     expect(harness.fake.requests.at(-1)?.body.domain).toBe("clean-me.com");
@@ -270,7 +270,7 @@ describe("url metrics", () => {
     expect(rows.map((r) => r.url)).toEqual(urls);
     expect(rows.filter((r) => r.error)).toHaveLength(1);
     expect(rows.find((r) => !r.error)).toMatchObject({ page: { urlRating: 34 }, domain: { domainRating: 57 } });
-    // A partial result is not cached: asking again calls YepAPI again.
+    // A partial result is not cached: asking again calls HybridAPI again.
     expect((await api.ok("POST", "/lookups/url_metrics", { urls })).cached).toBe(false);
   });
 

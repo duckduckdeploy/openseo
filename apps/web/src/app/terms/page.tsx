@@ -6,7 +6,7 @@ import { CONTACT_EMAIL, YEPAPI_URL } from '@/lib/site';
 export const metadata = pageMeta({
   title: 'Terms of service',
   description:
-    'The terms for using OpenSEO online: your account, your YepAPI key and costs, acceptable use, Google connections, and our responsibilities.',
+    'The terms for using OpenSEO online: your account, your HybridAPI key and costs, acceptable use, Google connections, and our responsibilities.',
   path: '/terms',
 });
 
@@ -42,9 +42,9 @@ export default function TermsPage() {
         </li>
       </ul>
 
-      <h2>Your YepAPI key and costs</h2>
+      <h2>Your HybridAPI key and costs</h2>
       <p>
-        OpenSEO is free to use. The SEO data comes from YepAPI, using a YepAPI key you provide. YepAPI bills you
+        OpenSEO is free to use. The SEO data comes from HybridAPI, using a HybridAPI key you provide. HybridAPI bills you
         directly for the calls made with that key, at its own prices and under{' '}
         <a href={YEPAPI_URL} rel="noopener">
           its own terms
@@ -60,7 +60,7 @@ export default function TermsPage() {
           The monthly spending limit in Settings is a safeguard, not a guarantee. A call already running can finish
           above it, and we are not liable for charges on your key.
         </li>
-        <li>Prices shown on our sites are examples. YepAPI sets its prices and may change them.</li>
+        <li>Prices shown on our sites are examples. HybridAPI sets its prices and may change them.</li>
       </ul>
 
       <h2>Limits on the hosted service</h2>
@@ -82,7 +82,7 @@ export default function TermsPage() {
         <li>attack, overload, probe or interfere with the service, or try to get around its limits or security;</li>
         <li>access other users&apos; data, or create accounts in bulk or by automated means;</li>
         <li>resell or give access to the hosted service as a service of your own. You are free to run your own copy of the software for that;</li>
-        <li>use the service in breach of the terms of YepAPI, Google or the sites and services it connects to.</li>
+        <li>use the service in breach of the terms of HybridAPI, Google or the sites and services it connects to.</li>
       </ul>
 
       <h2>Your content and data</h2>

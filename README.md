@@ -136,7 +136,7 @@ Six tools run right on the website, a few free checks a day, no sign-up:
   </tr>
   <tr>
     <td width="26%">🕷️ <a href="https://openseo.gg/features/site-audit">Site audit</a></td>
-    <td>Our own crawler for technical issues on your pages: 59 checks and a health score; Lighthouse with failed audits rated by severity</td>
+    <td>Our own crawler for technical issues on your pages: 100+ checks and a health score; Lighthouse with failed audits rated by severity</td>
   </tr>
   <tr>
     <td width="26%">🧠 <a href="https://openseo.gg/features/ai-visibility-tracker">AI visibility</a></td>
@@ -247,21 +247,23 @@ Every skill prices paid steps with `dry_run` first and passes the limit you agre
 
 ## 🔎 Search data
 
-The crawler, site audit and Google data are free. Keyword volumes, rankings, backlinks and other search data come from [YepAPI](https://yepapi.com?ref=openseo). You add your own key when you set up your account, and each lookup is billed to it at the price the app shows first: a page-one rank check costs $0.01, and 150 keyword ideas cost about $0.08.
+The crawler, site audit and Google data are free. Keyword volumes, rankings, backlinks and other search data come from [HybridAPI](https://hybridapi.com?ref=openseo) (formerly YepAPI; older keys keep working). You add your own key when you set up your account, and each lookup is billed to it: a top 20 rank check costs $0.02, and 150 keyword ideas cost about $0.08. [Costs and limits](https://openseo.gg/docs/costs-and-limits) lists every price, and Settings lists what each call cost.
 
 ## 🛠️ Development
 
-Requirements: Node 26+, pnpm 10, Postgres 15+ (or `docker compose up -d postgres`).
+Requirements: Node 26+, pnpm 10, and Docker for Postgres (or your own Postgres 15+, set in `DATABASE_URL`).
 
 ```bash
 pnpm install
+cp .env.example .env     # then set AUTH_SECRET and ENCRYPTION_KEY
+docker compose up -d postgres
 pnpm db:migrate
 pnpm dev                 # API :4100, dashboard :3200, site :3101, with live reload
 pnpm typecheck
 pnpm test
 ```
 
-The tests need no database, network or API keys. `apps/api/test` runs the real API against an in-memory Postgres (PGlite) with the real migrations, plus stand-ins for the data provider (`apps/api/src/testing/fake-yepapi.ts`) and Google (`apps/api/src/testing/fake-google.ts`). For local work without a data key, run the stand-in with `pnpm --filter @openseo/api fake-yepapi` and set `YEPAPI_BASE_URL=http://localhost:4199`.
+The tests need no database, network or API keys. `apps/api/test` runs the real API against an in-memory Postgres (PGlite) with the real migrations, plus stand-ins for the data provider (`apps/api/src/testing/fake-yepapi.ts`) and Google (`apps/api/src/testing/fake-google.ts`). For local work without a data key, run the stand-in with `pnpm --filter @openseo/api fake-yepapi` and set `HYBRIDAPI_BASE_URL=http://localhost:4199`.
 
 ```
 apps/api          Fastify API, MCP server, background worker (pg-boss)
@@ -285,7 +287,7 @@ User documentation and tutorials live on the site under `/docs` (`apps/web/src/a
   - access tokens that last one hour
   - rotating refresh tokens; a reused one ends the grant
   - tokens stored as hashes
-- Paid lookups are not retried after a server error or a lost connection, since they may already have been billed.
+- Paid lookups are not retried after a timeout or a lost connection, since they may already have run and been billed.
 - The crawler refuses private, loopback and metadata addresses, including through redirects.
 - In Docker, the app, site and API listen only on the machine itself. The optional Caddy service is the only thing facing the internet.
 

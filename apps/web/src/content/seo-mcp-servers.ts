@@ -38,12 +38,12 @@ export const seoMcpServers: SeoMcpServer[] = [
     licence: 'MIT',
     covers: 'Keywords, SERPs to the top 100, backlinks, competitors, rank tracking, site audit, AI visibility, local and Search Console',
     runs: 'Hosted (OAuth or API key), or self-hosted with Docker',
-    cost: 'Free; data billed per lookup to your own YepAPI key, no plan',
+    cost: 'Free; data billed per lookup to your own HybridAPI key, no plan',
     tools: '78',
     summary:
       'Ours. One open-source server that covers what usually takes three or four: keyword research, live SERPs, backlinks and link gap, competitors, rank tracking, site audits with Lighthouse, AI visibility across ChatGPT, Gemini, Claude and Perplexity, geo-grid local rankings, and free tools for your own Search Console data, indexing and IndexNow. Every paid tool takes a dry run and a spending ceiling.',
     goodFor: ['One server for the whole SEO workflow', 'Agents with a hard spending cap per call', 'Your own Search Console data, free'],
-    keepInMind: ['Search data comes through one provider (YepAPI), not its own index', 'A young project, in active development'],
+    keepInMind: ['Search data comes through one provider (HybridAPI), not its own index', 'A young project, in active development'],
     ours: true,
   },
   {

@@ -51,7 +51,7 @@ function inputsFor(url: string | null, market: Market) {
   return {
     metrics: { urls: [url] } satisfies UrlMetricsInput,
     onpage: { url },
-    // YepAPI matches a page by its path on the domain, not by the full URL.
+    // HybridAPI matches a page by its path on the domain, not by the full URL.
     keywords: { domain: parsed.hostname, exactPath: `${parsed.pathname}${parsed.search}` || "/", limit: KEYWORDS, sort: "traffic:desc", ...lookupMarket(market) } satisfies DomainKeywordsInput,
     links: { target: url, limit: LINKS, onePerDomain: true, status: "live", sort: "rank:desc" },
   };

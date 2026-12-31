@@ -7,12 +7,11 @@ import {
   Terminal,
   type LucideIcon,
 } from 'lucide-react';
-import { ISSUE_TYPES } from '@openseo/crawler/catalog';
 import { ASSISTANT_BRANDS, type Brand } from '@/components/brand-icon';
+import { AUDIT_CHECKS, AUDIT_PAGES } from './audit-limits';
 import type { Faq } from './pricing';
 
-/** Number of checks the site audit crawler runs, read from its catalog so the copy cannot drift. */
-export const AUDIT_CHECKS = ISSUE_TYPES.length;
+export { AUDIT_CHECKS, AUDIT_PAGES };
 
 export interface FeatureCapability {
   title: string;
@@ -191,7 +190,7 @@ export const features: Feature[] = [
     what: [
       `OpenSEO has its own crawler. It requests every URL itself, so status codes, redirect chains, headers and response times are exact, and runs ${AUDIT_CHECKS} technical checks across the site.`,
       'Schedule it weekly or monthly and each audit is compared with the last: which issues are new, which you fixed, which titles and pages changed. Export the issues as CSV files, or as one fix brief that Claude, Cursor or any coding agent can work through.',
-      'For JavaScript sites and sites behind bot protection, the audit can render pages or fetch blocked ones through YepAPI, only for the pages that need it and up to a cap you set. For page performance, run Lighthouse on mobile or desktop.',
+      'For JavaScript sites and sites behind bot protection, the audit can render pages or fetch blocked ones through HybridAPI, only for the pages that need it and up to a cap you set. For page performance, run Lighthouse on mobile or desktop.',
     ],
     capabilities: [
       {
@@ -255,12 +254,12 @@ export const features: Feature[] = [
     what: [
       'People ask AI models the questions they used to type into a search box. OpenSEO lets you track prompts across more than 120 models from OpenAI, Anthropic, Google, xAI, Perplexity and more, with web search turned on.',
       'For each answer you see whether your brand is mentioned, whether your site is cited and at what position. Put models side by side to see how the answers differ.',
-      'There is no plan priced by number of prompts. You pay for the runs you make, at the price shown before they start, so you can test a handful of prompts on a few models before tracking more.',
+      'There is no plan priced by number of prompts. You pay for the runs you make, from $0.01 an answer, so you can test a handful of prompts on a few models before tracking more.',
     ],
     capabilities: [
       {
         title: 'No subscription',
-        body: 'Pay per prompt run, priced before it runs. Track 5 prompts or 200, on a schedule or on demand.',
+        body: 'Pay per prompt run, from $0.01 an answer. Track 5 prompts or 200, on a schedule or on demand.',
       },
       {
         title: 'Prompt tracking',
@@ -345,7 +344,7 @@ export const features: Feature[] = [
     icon: Terminal,
     what: [
       'OpenSEO is an open-source SEO MCP server and REST API. Connect Claude, ChatGPT, Cursor, Codex, Gemini CLI or any MCP client, and your agent can research keywords, check live Google results, analyse backlinks and competitors, track rankings, audit a site, check AI visibility and read your Google Search Console data. One server covers what usually takes three or four separate MCP servers.',
-      'It is free: OpenSEO charges nothing for the software, the hosted app or the MCP server. Search data is billed per lookup by the data provider to your own YepAPI key, with no subscription. Agents spend real money, so every paid tool can price itself first with a dry run and takes a ceiling: a call that could cost more is refused before anything is spent. Connecting takes a couple of minutes.',
+      'It is free: OpenSEO charges nothing for the software, the hosted app or the MCP server. Search data is billed per lookup by the data provider to your own HybridAPI key, with no subscription. Agents spend real money, so every paid tool can price itself first with a dry run and takes a ceiling: a call that could cost more is refused before anything is spent. Connecting takes a couple of minutes.',
     ],
     facts: [
       { value: '76', label: 'MCP tools' },

@@ -14,10 +14,17 @@ describe('estimateCost', () => {
     expect(estimateCost('/v1/serp/bing', { query: 'q', depth: 30 })).toMatchObject({ min: 0.03, max: 0.03 });
   });
 
-  it('gives a range when stop_at_domain is set (docs: depth 50 costs $0.01 to $0.05)', () => {
-    expect(
-      estimateCost('/v1/serp/google', { query: 'stripe pricing', depth: 50, stop_at_domain: 'stripe.com' }),
-    ).toMatchObject({ min: 0.01, max: 0.05, exact: false });
+  it('bills Google searches with a priced operator $0.03 a page', () => {
+    const max = (query: string, depth = 10) => estimateCost('/v1/serp/google', { query, depth }).max;
+    for (const operator of ['site', 'inurl', 'intitle', 'intext', 'allinurl', 'allintitle', 'filetype']) expect(max(`${operator}:seo`), operator).toBe(0.03);
+    expect(max('tools SITE:reddit.com', 100)).toBe(0.3);
+    expect(max('site:a.com intitle:b', 30)).toBe(0.09);
+    expect(max('(site:a.com OR site:b.com)')).toBe(0.03);
+    expect(max('shoes -site:a.com site:b.com')).toBe(0.03);
+    for (const query of ['shoes -site:a.com', 'website: design', 'parasite:', '"best shoes"', 'news after:2026-01-01 before:2026-02-01', 'on-site seo']) expect(max(query), query).toBe(0.01);
+    expect(computeCost('/v1/serp/google', { query: 'site:a.com', depth: 20 }, {}).costUsd).toBe(0.06);
+    // Other engines keep their price.
+    expect(estimateCost('/v1/serp/bing', { query: 'site:a.com', depth: 30 }).max).toBe(0.03);
   });
 
   it('prices autocomplete and AI mode flat regardless of depth', () => {
@@ -147,12 +154,7 @@ describe('computeCost', () => {
     expect(computeCost('/v1/maps/reviews', { place_id: 'p', depth: 150 }, { reviewCount: 100, reviews: rows(100) }).costUsd).toBe(0.02);
   });
 
-  it('uses pagesFetched for stop_at_domain calls', () => {
-    const params = { query: 'q', depth: 50, stop_at_domain: 'stripe.com' };
-    expect(computeCost('/v1/serp/google', params, { pagesFetched: 1 }).costUsd).toBe(0.01);
-    expect(computeCost('/v1/serp/google', params, { pagesFetched: 3 }).costUsd).toBe(0.03);
-    expect(computeCost('/v1/serp/google', params, { pagesFetched: 99 }).costUsd).toBe(0.05);
-    expect(computeCost('/v1/serp/google', params, { pagesFetched: 0 }).costUsd).toBe(0.01);
+  it('prices Google results by the depth asked for', () => {
     expect(computeCost('/v1/serp/google', { query: 'q', depth: 50 }, {}).costUsd).toBe(0.05);
   });
 

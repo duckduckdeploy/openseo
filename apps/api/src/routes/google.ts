@@ -133,7 +133,7 @@ export async function googleRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  // ── Reports. Free: Google's APIs cost nothing and nothing is spent from YepAPI. ──
+  // ── Reports. Free: Google's APIs cost nothing and nothing is spent from HybridAPI. ──
 
   app.get<P>("/projects/:projectId/search-performance", async (request) => {
     const user = await requireUser(request);

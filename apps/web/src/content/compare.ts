@@ -1,4 +1,4 @@
-import { AUDIT_CHECKS } from './features';
+import { AUDIT_CHECKS, AUDIT_PAGES } from './features';
 import type { Faq } from './pricing';
 
 /**
@@ -41,7 +41,7 @@ const sharedFaqs: Faq[] = [
   {
     question: 'Is the data as good?',
     answer: [
-      'OpenSEO’s search data comes from YepAPI, a provider of a large commercial SEO dataset. It covers keyword volume, rankings, backlinks and SERPs well, but the big suites run their own crawlers and keyword databases, which are larger. For most site owners the difference matters less than the price; for agencies doing link research all day it can matter more.',
+      'OpenSEO’s search data comes from HybridAPI, a provider of a large commercial SEO dataset. It covers keyword volume, rankings, backlinks and SERPs well, but the big suites run their own crawlers and keyword databases, which are larger. For most site owners the difference matters less than the price; for agencies doing link research all day it can matter more.',
     ],
   },
   {
@@ -132,7 +132,7 @@ export const comparisons: Comparison[] = [
       { topic: 'Source code', them: 'Closed', us: 'Open source (MIT), self-hostable' },
       { topic: 'Price model', them: 'Monthly plan from $129, with add-ons for agencies and AI search', us: 'Open-source software; data paid per lookup, from $0.01' },
       { topic: 'Rank tracking', them: '2,000 keywords checked daily on Core', us: '$0.02 per keyword and device for the top 20, up to $0.10 for the top 100' },
-      { topic: 'AI search', them: '100 prompts tracked daily on Core; more as an add-on', us: 'Pay per prompt run on 120+ models, priced before it runs' },
+      { topic: 'AI search', them: '100 prompts tracked daily on Core; more as an add-on', us: 'Pay per prompt run on 120+ models, from $0.01 an answer' },
       { topic: 'Reports', them: 'Report builder; white label with the Agency Pack', us: 'CSV exports and shareable views; no white-label reports yet' },
       { topic: 'AI agents', them: 'API credits and MCP on every plan', us: '76 MCP tools and a REST API on every install, spending capped per call' },
     ],
@@ -161,7 +161,7 @@ export const comparisons: Comparison[] = [
       { topic: 'Source code', them: 'Closed', us: 'Open source (MIT), self-hostable' },
       { topic: 'Price model', them: 'Monthly or yearly plan from $30.50', us: 'Open-source software; data paid per lookup, from $0.01' },
       { topic: 'Rank tracking', them: 'Weekly updates on Basic; daily only on Agency', us: 'Daily, weekly, monthly or on demand, to the top 20, 50 or 100' },
-      { topic: 'Site audit', them: 'Not included', us: `Crawls up to 5,000 pages with ${AUDIT_CHECKS} checks, no data cost` },
+      { topic: 'Site audit', them: 'Not included', us: `Crawls up to ${AUDIT_PAGES} pages with ${AUDIT_CHECKS} checks, no data cost` },
       { topic: 'Search Console', them: 'Not built in', us: 'Search Console synced daily, with indexing in the app' },
       { topic: 'AI search', them: 'AI Search Watcher with 500 prompts on every plan', us: 'Pay per prompt run on 120+ models' },
     ],
@@ -190,7 +190,7 @@ export const comparisons: Comparison[] = [
       { topic: 'Source code', them: 'Closed', us: 'Open source (MIT), self-hostable' },
       { topic: 'Price model', them: 'Monthly, yearly or lifetime licence', us: 'Open-source software; data paid per lookup, from $0.01' },
       { topic: 'Rank tracking', them: '125 keywords per project, weekly, on Individual', us: 'Daily, weekly, monthly or on demand, to the top 20, 50 or 100' },
-      { topic: 'Site audit', them: '1,000 pages per project, weekly', us: `Up to 5,000 pages per audit with ${AUDIT_CHECKS} checks, no data cost` },
+      { topic: 'Site audit', them: '1,000 pages per project, weekly', us: `Up to ${AUDIT_PAGES} pages per audit with ${AUDIT_CHECKS} checks, no data cost` },
       { topic: 'API and agents', them: 'No API', us: '76 MCP tools and a REST API on every install' },
       { topic: 'Projects', them: 'One website on Individual; more cost extra', us: 'As many projects as you like' },
     ],
@@ -248,7 +248,7 @@ export const comparisons: Comparison[] = [
     rows: [
       { topic: 'Where it runs', them: 'On your computer', us: 'In your browser, hosted or on your own server' },
       { topic: 'Price', them: '$279 a year per user; free up to 500 URLs', us: 'The crawler costs nothing; Lighthouse runs $0.05 each' },
-      { topic: 'Crawl size', them: 'Limited by your machine’s memory', us: 'Up to 5,000 pages per audit (500 when rendered)' },
+      { topic: 'Crawl size', them: 'Limited by your machine’s memory', us: `Up to ${AUDIT_PAGES} pages per audit (500 when rendered)` },
       { topic: 'Depth and configuration', them: 'Very deep: custom extraction, JavaScript, crawl comparison', us: `${AUDIT_CHECKS} checks, a health score and the worst issues first` },
       { topic: 'Beyond audits', them: 'Technical crawling only', us: 'Keywords, rank tracking, backlinks, AI visibility and Search Console too' },
       { topic: 'AI agents', them: 'Local MCP server', us: '76 MCP tools and a REST API, hosted or self-hosted' },
@@ -265,7 +265,7 @@ export const comparisons: Comparison[] = [
     faqs: [
       {
         question: 'Is OpenSEO a free Screaming Frog alternative?',
-        answer: ['For audits, yes: the crawler and site audit cost nothing, on the hosted app or self-hosted, up to 5,000 pages per audit. Lighthouse runs cost $0.05 each. Keyword, rank and backlink data is paid per lookup.'],
+        answer: [`For audits, yes: the crawler and site audit cost nothing, on the hosted app or self-hosted, up to ${AUDIT_PAGES} pages per audit. Lighthouse runs cost $0.05 each. Keyword, rank and backlink data is paid per lookup.`],
       },
       {
         question: 'Can it replace Screaming Frog completely?',
@@ -285,7 +285,7 @@ export const comparisons: Comparison[] = [
     },
     rows: [
       { topic: 'Source code', them: 'Closed', us: 'Open source (MIT), self-hostable' },
-      { topic: 'Price model', them: 'Monthly plan by number of prompts, from $29 for 15', us: 'Pay per prompt run, priced before it runs' },
+      { topic: 'Price model', them: 'Monthly plan by number of prompts, from $29 for 15', us: 'Pay per prompt run, from $0.01 an answer' },
       { topic: 'AI engines', them: '4 included; Gemini, AI Mode and Claude as add-ons', us: '120+ models to choose from' },
       { topic: 'Classic SEO', them: 'Not included', us: 'Keywords, rank tracking, backlinks, site audit and Search Console' },
       { topic: 'AI Overviews', them: 'Tracked as an AI engine', us: 'AI Overview checker for up to 100 keywords, $0.01 each' },

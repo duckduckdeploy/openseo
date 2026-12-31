@@ -5,6 +5,7 @@ import { notFound } from "../lib/errors";
 import { buildGrid } from "../lib/geo";
 import { mapLimit } from "../lib/pool";
 import { errorMessage, getYep, isFatalForRun } from "../lib/yep";
+import { beat, resumedElsewhere, stillRunning } from "./heartbeat";
 
 const SEARCH_PRICE = 0.07;
 
@@ -60,16 +61,19 @@ export async function processGrid(gridId: string) {
     return;
   }
 
-  const points = buildGrid(grid.centerLat, grid.centerLng, grid.size, grid.spacingM);
+  // A grid resumed after an interruption goes on from the points it has: they are paid for.
+  const have = new Set((await dataDb.select({ row: schema.geoGridPoints.row, col: schema.geoGridPoints.col }).from(schema.geoGridPoints).where(eq(schema.geoGridPoints.gridId, gridId))).map((p) => `${p.row}:${p.col}`));
+  await dataDb.update(schema.geoGrids).set({ done: have.size }).where(eq(schema.geoGrids.id, gridId));
+  const points = buildGrid(grid.centerLat, grid.centerLng, grid.size, grid.spacingM).filter((p) => !have.has(`${p.row}:${p.col}`));
   const radius = Math.min(50000, Math.max(500, Math.round(grid.spacingM / 2)));
   let fatal: string | null = null;
   let cancelled = false;
+  const stopBeating = beat(schema.geoGrids, gridId, grid.attempts);
 
   try {
     await mapLimit(points, 3, async (point) => {
       if (fatal || cancelled) return;
-      const [current] = await dataDb.select({ status: schema.geoGrids.status }).from(schema.geoGrids).where(eq(schema.geoGrids.id, gridId));
-      if (current?.status !== "running") {
+      if (!(await stillRunning(schema.geoGrids, gridId, grid.attempts))) {
         cancelled = true;
         return;
       }
@@ -105,7 +109,11 @@ export async function processGrid(gridId: string) {
   } catch (error) {
     // A storage error mid-run: record it instead of leaving the grid "running".
     fatal = `Stopped by an internal error: ${errorMessage(error)}`;
+  } finally {
+    stopBeating();
   }
+  // Resumed by another worker meanwhile: the grid is that one's to finish.
+  if (cancelled && (await resumedElsewhere(schema.geoGrids, gridId, grid.attempts))) return;
 
   const stored = await dataDb.select({ position: schema.geoGridPoints.position }).from(schema.geoGridPoints).where(eq(schema.geoGridPoints.gridId, gridId));
   const found = stored.map((p) => p.position).filter((p): p is number => p != null);
@@ -116,9 +124,11 @@ export async function processGrid(gridId: string) {
   // The figures are kept whatever happened; the status only moves on from "running", so a
   // cancel (or a cleanup) that landed meanwhile is not overwritten.
   await dataDb.update(schema.geoGrids).set(stats).where(eq(schema.geoGrids.id, gridId));
-  await dataDb
+  const status = fatal ? "failed" : "completed";
+  const [finished] = await dataDb
     .update(schema.geoGrids)
-    .set({ status: fatal ? "failed" : "completed", error: fatal, finishedAt: new Date() })
-    .where(and(eq(schema.geoGrids.id, gridId), eq(schema.geoGrids.status, "running")));
-  track(project.userId, "geo_grid_finished", { project_id: project.id, status: fatal ? "failed" : "completed", points: stored.length, found_in: stats.foundIn, error: fatal });
+    .set({ status, error: fatal, finishedAt: new Date() })
+    .where(and(eq(schema.geoGrids.id, gridId), eq(schema.geoGrids.status, "running")))
+    .returning({ id: schema.geoGrids.id });
+  track(project.userId, "geo_grid_finished", { project_id: project.id, status: finished ? status : "cancelled", points: stored.length, found_in: stats.foundIn, error: fatal });
 }

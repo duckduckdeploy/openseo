@@ -28,7 +28,9 @@ const categoryOf = (type: string): IssueCategory | undefined => (ISSUE_CATEGORY 
 const cell = (value: unknown): string => {
   if (value === null || value === undefined) return '""';
   const text = Array.isArray(value) ? value.join("\n") : typeof value === "object" ? JSON.stringify(value) : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
+  // Titles and link texts come from crawled pages: keep a spreadsheet from running one as a formula.
+  const safe = typeof value !== "number" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
 };
 /** One RFC 4180 line: every field quoted, CRLF ending. */
 export const csvLine = (values: unknown[]): string => `${values.map(cell).join(",")}\r\n`;

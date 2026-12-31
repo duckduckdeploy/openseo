@@ -1,6 +1,6 @@
 /**
- * Countries YepAPI has data for, as [ISO code, YepAPI location code, name]. Country-level codes
- * are Google Ads geo ids and do not change. Generated from YepAPI's free location list.
+ * Countries HybridAPI has data for, as [ISO code, HybridAPI location code, name]. Country-level codes
+ * are Google Ads geo ids and do not change. Generated from HybridAPI's free location list.
  */
 export const COUNTRIES: readonly (readonly [iso: string, code: number, name: string])[] = [
   ["af", 2004, "Afghanistan"],

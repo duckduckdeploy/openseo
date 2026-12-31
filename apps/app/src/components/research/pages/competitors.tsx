@@ -25,7 +25,7 @@ const COMPETITORS = 50;
 const GAP = 500;
 const MAX_URL_KEYWORDS = 1500;
 
-/** YepAPI returns 0 for a position it does not know. */
+/** HybridAPI returns 0 for a position it does not know. */
 const position = (value: number | null | undefined) => (finite(value) && value > 0 ? value : null);
 
 function TableSkeleton() {
@@ -131,7 +131,7 @@ export function Competitors({ project }: { project: Project }) {
 function OrganicTable({ domain, market, lookup, ok }: { domain: string; market: Market; lookup: LookupQuery<DomainCompetitorsData>; ok: boolean }) {
   if (!ok) return <Card><RunPrompt title="Enter your domain">Organic competitors are found from your domain: press the button at the top.</RunPrompt></Card>;
   if (lookup.loading) return <Card><TableSkeleton /></Card>;
-  // YepAPI lists the domain itself first; it is not its own competitor.
+  // HybridAPI lists the domain itself first; it is not its own competitor.
   const rows = (lookup.data?.competitors ?? []).filter((row) => cleanDomain(row.domain) !== domain);
   const columns: Column<DomainCompetitor>[] = [
     {
@@ -207,7 +207,7 @@ function GapView({
     { key: "difficulty", header: "KD", title: "Keyword difficulty, 0 (easy) to 100 (hard)", align: "right", sortValue: (row) => row.difficulty, render: (row) => <DifficultyPill value={row.difficulty} /> },
     { key: "cpc", header: "CPC", align: "right", sortValue: (row) => row.cpc, render: (row) => money(row.cpc) },
     { key: "intent", header: "Intent", sortValue: (row) => (row.intent === "unknown" ? null : row.intent), render: (row) => <IntentBadge intent={row.intent} /> },
-    // YepAPI does not always return positions; the columns appear only when it does.
+    // HybridAPI does not always return positions; the columns appear only when it does.
     ...(hasPositions
       ? ([
           ...(mode === "shared" ? [{ key: "yours", header: "You", align: "right", firstOrder: "asc", sortValue: (row) => position(yours(row)?.position), render: (row) => num(position(yours(row)?.position)) } satisfies Column<GapKeyword>] : []),

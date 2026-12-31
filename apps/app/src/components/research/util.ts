@@ -81,12 +81,12 @@ export function toSave(row: {
     competition: finite(row.competition) ? row.competition : null,
     difficulty: finite(row.difficulty) ? Math.round(row.difficulty) : null,
     intent: row.intent ?? null,
-    // The API requires a number on every trend point; rows from YepAPI can omit one.
+    // The API requires a number on every trend point; rows from HybridAPI can omit one.
     trend: Array.isArray(row.trend) && row.trend.some((point) => finite(point?.volume)) ? row.trend.filter((point) => finite(point?.volume)) : null,
   };
 }
 
-/** Monthly points oldest first, whatever order they came in (YepAPI sends newest first). */
+/** Monthly points oldest first, whatever order they came in (HybridAPI sends newest first). */
 export const chronological = <T extends { month: string; volume?: number | null }>(points: (T | null | undefined)[] | null | undefined): T[] =>
   (points ?? []).filter((point): point is T => Boolean(point?.month) && finite(point?.volume)).sort((a, b) => a.month.localeCompare(b.month));
 

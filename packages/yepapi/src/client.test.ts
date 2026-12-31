@@ -34,12 +34,12 @@ describe('request construction', () => {
       depth: 50,
       device: 'mobile',
       location_code: 1023191,
-      stop_at_domain: 'stripe.com',
+      time: 'week',
       language: undefined,
     });
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({
-      url: 'https://api.yepapi.com/v1/serp/google',
+      url: 'https://api.hybridapi.com/v1/serp/google',
       method: 'POST',
       headers: { 'x-api-key': KEY, 'Content-Type': 'application/json' },
     });
@@ -48,7 +48,7 @@ describe('request construction', () => {
       depth: 50,
       device: 'mobile',
       location_code: 1023191,
-      stop_at_domain: 'stripe.com',
+      time: 'week',
     });
   });
 
@@ -153,7 +153,7 @@ line two ${'x'.repeat(600)}` } });
     const { fetch, requests } = fakeFetch(reply(200, [{ id: 'openai/gpt-4o-mini' }]));
     const yep = createYepApi({ apiKey: KEY, fetch });
     const res = await yep.ai.models();
-    expect(requests[0]).toMatchObject({ url: 'https://api.yepapi.com/v1/ai/models', method: 'GET' });
+    expect(requests[0]).toMatchObject({ url: 'https://api.hybridapi.com/v1/ai/models', method: 'GET' });
     expect(requests[0]?.headers['x-api-key']).toBe(KEY);
     expect(requests[0]?.body).toBeUndefined();
     expect(res.data).toEqual([{ id: 'openai/gpt-4o-mini' }]);
@@ -183,16 +183,6 @@ describe('envelope and cost', () => {
       requestId: 'req-1',
     });
     expect(res.ms).toBeGreaterThanOrEqual(0);
-  });
-
-  it('bills stop_at_domain calls on pagesFetched', async () => {
-    const { fetch } = fakeFetch(
-      ok({ query: 'q', totalResults: 1, itemTypes: ['organic'], results: [], pagesFetched: 2 }),
-    );
-    const yep = createYepApi({ apiKey: KEY, fetch });
-    const res = await yep.serp.google({ query: 'q', depth: 50, stop_at_domain: 'stripe.com' });
-    expect(res.data.pagesFetched).toBe(2);
-    expect(res).toMatchObject({ costUsd: 0.02, costEstimated: true });
   });
 
   it('uses the costUsd reported by AI chat and exposes sources', async () => {
@@ -272,7 +262,7 @@ describe('error mapping', () => {
     });
   });
 
-  it('does not treat a bare 403 without a YepAPI envelope as a frozen account', async () => {
+  it('does not treat a bare 403 without a HybridAPI envelope as a frozen account', async () => {
     const { fetch } = fakeFetch({ status: 403, text: '<html>Attention Required! | Cloudflare</html>' });
     const yep = createYepApi({ apiKey: KEY, fetch, maxRetries: 0 });
     const error = await rejection(yep.domain.whois({ domain: 'a.com' }));
@@ -521,6 +511,32 @@ describe('onCall', () => {
     await rejection(createYepApi({ apiKey: KEY, fetch: fakeFetch({ status: 200, text: '' }).fetch, onCall }).account.balance());
     expect(calls[4]).toMatchObject({ errorCode: 'INVALID_RESPONSE', costUsd: 0, costEstimated: false });
   });
+
+  it('counts a connection lost mid-call, but not one that never opened or a 5xx answer', async () => {
+    const calls: YepCallInfo[] = [];
+    const { fetch } = fakeFetch(
+      new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } }),
+      new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } }),
+      fail(503, 'UPSTREAM_ERROR', 'down'),
+    );
+    const yep = createYepApi({ apiKey: KEY, fetch, maxRetries: 0, onCall: (info) => void calls.push(info) });
+    for (let i = 0; i < 3; i++) await rejection(yep.onpage.lighthouse({ url: 'https://vercel.com' }));
+    expect(calls).toMatchObject([
+      { errorCode: 'NETWORK_ERROR', costUsd: 0.05, costEstimated: true },
+      { errorCode: 'NETWORK_ERROR', costUsd: 0, costEstimated: false },
+      { errorCode: 'UPSTREAM_ERROR', costUsd: 0, costEstimated: false },
+    ]);
+  });
+
+  it('counts a chat with an unknown outcome at the ceiling given, never below the minimum', async () => {
+    const calls: YepCallInfo[] = [];
+    for (const ceiling of [0.12, 0.001, undefined]) {
+      const { fetch } = fakeFetch(new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } }));
+      const yep = createYepApi({ apiKey: KEY, fetch, maxRetries: 0, chatCeilingUsd: () => ceiling, onCall: (info) => void calls.push(info) });
+      await rejection(yep.ai.chat({ messages: [] }));
+    }
+    expect(calls.map((c) => c.costUsd)).toEqual([0.12, 0.01, 0.01]);
+  });
 });
 
 describe('searchLocations', () => {
@@ -536,7 +552,7 @@ describe('searchLocations', () => {
     );
     const res = await searchLocations('austin', 'US', fetch);
     expect(requests[0]).toMatchObject({
-      url: 'https://docs.yepapi.com/api/locations?q=austin&country=US',
+      url: 'https://docs.hybridapi.com/api/locations?q=austin&country=US',
       method: 'GET',
     });
     expect(requests[0]?.headers['x-api-key']).toBeUndefined();

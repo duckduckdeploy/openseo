@@ -184,7 +184,7 @@ export function AuditView({ auditId, historyPath, hrefOf, newCrawl, historyExtra
           )}
           {summary.paid?.unavailable && (
             <div className="mb-4">
-              <Note tone="warn">YepAPI could not be used for rendering or blocked pages: {summary.paid.unavailable}. The crawl ran without it.</Note>
+              <Note tone="warn">HybridAPI could not be used for rendering or blocked pages: {summary.paid.unavailable}. The crawl ran without it.</Note>
             </div>
           )}
           <Tabs
@@ -218,6 +218,9 @@ export function AuditView({ auditId, historyPath, hrefOf, newCrawl, historyExtra
         </>
       )}
       {!summary && (tab === "history" || !running) && history.data && history.data.length > 1 && <HistoryTable audits={history.data} hrefOf={hrefOf} currentId={auditId} />}
+
+      {/* No tabs yet (a first or failed audit), so the settings show here instead. */}
+      {!summary && historyExtra && <div className="mt-6">{historyExtra}</div>}
 
       <ConfirmDialog
         open={deleting}

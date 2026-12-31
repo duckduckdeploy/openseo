@@ -88,7 +88,7 @@ export function AiOverviewChecker({ project }: { project: Project }) {
           <>
             <DomainField domain={domainText} onChange={(value) => nav({ domain: value ? cleanDomain(value) : null }, { replace: true })} />
             <WithIcon icon={device === "mobile" ? Smartphone : Monitor} className="w-[calc(50%-0.25rem)] sm:w-36">
-              <Select value={device} onChange={(event) => nav({ device: event.target.value === "mobile" ? "mobile" : null })} aria-label="Device" className="h-11 pl-9">
+              <Select value={device} onChange={(event) => nav({ device: event.target.value === "mobile" ? "mobile" : null }, { spend: "ask" })} aria-label="Device" className="h-11 pl-9">
                 <option value="desktop">Desktop</option>
                 <option value="mobile">Mobile</option>
               </Select>

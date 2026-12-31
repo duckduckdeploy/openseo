@@ -6,6 +6,7 @@ import { agentSetupPrompt } from "@openseo/shared";
 import { useId, useState } from "react";
 import { useBalance } from "@/components/balance";
 import { GoogleAccountsCard } from "@/components/google/connection";
+import { PasswordCard } from "@/components/password-forms";
 import { ConfirmDialog } from "@/components/tracking/kit";
 import { Badge, Button, Card, CardHeader, ErrorNote, Field, Input, PageHeader, Spinner, Stat, Table } from "@/components/ui";
 import { api, dateTime, num, usd } from "@/lib/api";
@@ -68,8 +69,8 @@ function YepKeyCard({ settings }: { settings: Me["settings"] }) {
   return (
     <Card>
       <CardHeader
-        title="YepAPI key"
-        description="OpenSEO runs every lookup with your own key. You pay YepAPI directly; OpenSEO adds nothing."
+        title="HybridAPI key"
+        description="OpenSEO runs every lookup with your own key. You pay HybridAPI directly; OpenSEO adds nothing."
         action={settings.hasYepapiKey ? <Badge tone="pos">Connected</Badge> : <Badge tone="warn">Not set</Badge>}
       />
       <div className="space-y-4 p-4">
@@ -87,7 +88,7 @@ function YepKeyCard({ settings }: { settings: Me["settings"] }) {
         >
           <div className="min-w-64 flex-1">
             <Field label={settings.hasYepapiKey ? "Replace key" : "API key"}>
-              <Input value={value} onChange={(event) => setValue(event.target.value)} type="password" autoComplete="off" placeholder="yep_sk_…" required />
+              <Input value={value} onChange={(event) => setValue(event.target.value)} type="password" autoComplete="off" placeholder="ha_sk_…" required />
             </Field>
           </div>
           <Button type="submit" variant="primary" loading={save.isPending} disabled={!value.trim()}>
@@ -103,11 +104,12 @@ function YepKeyCard({ settings }: { settings: Me["settings"] }) {
         <div className="rounded-md border border-line bg-sunken px-3 py-2.5 text-xs leading-relaxed text-muted">
           <p className="font-semibold text-ink">No key yet? Start with $5 of free credit.</p>
           <p className="mt-1">
-            <a href="https://yepapi.com?ref=openseo" target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
-              Sign up at YepAPI
+            <a href="https://hybridapi.com?ref=openseo" target="_blank" rel="noreferrer" className="font-medium text-ink underline underline-offset-2">
+              Sign up at HybridAPI
             </a>
-            : for a limited time, new accounts get $5 in free credit, enough to try every tool. Copy the API key from your YepAPI dashboard and paste it above.
+            : for a limited time, new accounts get $5 in free credit, enough to try every tool. Copy the API key from your HybridAPI dashboard and paste it above.
           </p>
+          <p className="mt-1">HybridAPI was called YepAPI until December 2026. Keys from then, starting with yep_sk_, keep working.</p>
         </div>
         <p className="text-xs text-muted">The key is encrypted at rest and never shown again.</p>
       </div>
@@ -115,7 +117,7 @@ function YepKeyCard({ settings }: { settings: Me["settings"] }) {
         open={confirmRemove}
         onClose={() => setConfirmRemove(false)}
         onConfirm={() => remove.mutate()}
-        title="Remove your YepAPI key?"
+        title="Remove your HybridAPI key?"
         confirmLabel="Remove key"
         danger
         pending={remove.isPending}
@@ -185,7 +187,7 @@ function ApiKeysCard() {
 
   return (
     <Card>
-      <CardHeader title="OpenSEO API keys" description="For the REST API and for connecting AI agents over MCP. Anything a key runs is billed to your YepAPI key." />
+      <CardHeader title="OpenSEO API keys" description="For the REST API and for connecting AI agents over MCP. Anything a key runs is billed to your HybridAPI key." />
       <div className="space-y-4 p-4">
         <form
           className="flex flex-wrap items-end gap-2"
@@ -291,7 +293,7 @@ function UsageCard() {
     <Card>
       <CardHeader
         title="Usage this month"
-        description="What OpenSEO has spent with your key, and what is left on your YepAPI account."
+        description="What OpenSEO has spent with your key, and what is left on your HybridAPI account."
         action={
           <Button size="sm" onClick={() => void balance.refetch()} loading={balance.isFetching} disabled={balance.isPending && !balance.isFetching}>
             {!balance.isFetching && <RefreshCw className="size-3.5" aria-hidden />} Check balance
@@ -301,14 +303,14 @@ function UsageCard() {
       <div className="space-y-4 p-4">
         <div className="grid gap-3 sm:grid-cols-3">
           <Stat
-            label="YepAPI balance"
+            label="HybridAPI balance"
             value={usd(balance.data?.balanceUsd)}
             sub={
               balance.data?.available === false
-                ? "YepAPI does not report it here; see your YepAPI dashboard"
+                ? "HybridAPI does not report it here; see your HybridAPI dashboard"
                 : balance.data
-                  ? `Live from YepAPI, checked ${dateTime(balance.data.checkedAt)}${balance.data.autoTopup ? " · auto top-up on" : ""}`
-                  : "Live from YepAPI"
+                  ? `Live from HybridAPI, checked ${dateTime(balance.data.checkedAt)}${balance.data.autoTopup ? " · auto top-up on" : ""}`
+                  : "Live from HybridAPI"
             }
           />
           <Stat label="Spent" value={usd(total.costUsd)} />
@@ -457,6 +459,7 @@ export default function SettingsPage() {
         <GoogleAccountsCard />
         <ConnectedAppsCard />
         <ApiKeysCard />
+        <PasswordCard />
       </div>
     </>
   );

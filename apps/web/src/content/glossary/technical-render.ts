@@ -1,3 +1,4 @@
+import { AUDIT_CHECKS } from '../audit-limits';
 import type { GlossaryTerm } from './types';
 
 export const terms: GlossaryTerm[] = [
@@ -1267,7 +1268,7 @@ export const terms: GlossaryTerm[] = [
       body: 'Each page the crawler tried gets a penalty of 25 points per critical issue, 8 per warning and 1 per notice, capped at 100. The score is 100 minus the average penalty across pages, rounded. A site where every page is clean scores 100; one where every page has four critical issues scores 0. Pages blocked by robots.txt are left out, and if no page answered with a success status, the score is 0.',
     },
     openseo: {
-      body: 'OpenSEO’s site audit runs 59 technical checks and rolls them into one health score. The audit checks page explains every issue and exactly how the score is worked out.',
+      body: `OpenSEO’s site audit runs ${AUDIT_CHECKS} technical checks and rolls them into one health score. The audit checks page explains every issue and exactly how the score is worked out.`,
       href: '/docs/audit-checks',
       label: 'See how the score is worked out',
     },

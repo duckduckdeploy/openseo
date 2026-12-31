@@ -50,11 +50,11 @@ export default function SiteAuditTutorial() {
           <p>
             Sites that build their content in the browser look empty to a plain crawler, and the audit flags them with
             &quot;Content needs JavaScript rendering&quot;. Set <strong>JavaScript rendering</strong> to{' '}
-            <Ui>Where needed</Ui> and only those pages are rendered through YepAPI, at $0.02 each.
+            <Ui>Where needed</Ui> and only those pages are rendered through HybridAPI, at $0.02 each.
           </p>
           <p>
             If a firewall or bot protection refuses the crawler, tick <strong>Get past blocks</strong>: those pages are
-            fetched through YepAPI&apos;s proxies at $0.03 each. Both stop at the spending cap you set; the crawl itself
+            fetched through HybridAPI&apos;s proxies at $0.03 each. Both stop at the spending cap you set; the crawl itself
             carries on.
           </p>
         </Step>
