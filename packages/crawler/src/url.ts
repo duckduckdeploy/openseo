@@ -43,7 +43,9 @@ export function normalizeUrl(input: string, base?: string, opts: NormalizeOption
   u.search = keyed.length > 0 ? `?${keyed.map((k) => k.pair).join('&')}` : '';
 
   if (opts.trailingSlash === 'strip' && u.pathname.length > 1 && u.pathname.endsWith('/')) {
-    u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+    let end = u.pathname.length;
+    while (u.pathname[end - 1] === '/') end--;
+    u.pathname = u.pathname.slice(0, end) || '/';
   }
   return u.href;
 }

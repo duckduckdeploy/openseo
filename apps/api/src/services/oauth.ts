@@ -28,7 +28,12 @@ const REFRESH_TTL_S = 60 * 24 * 3600;
 const CODE_TTL_MS = 10 * 60_000;
 const REQUEST_TTL_MS = 10 * 60_000;
 
-const base = (url: string) => url.replace(/\/+$/, "");
+/** No trailing slashes. A loop: the pattern /\/+$/ takes time with the square of a long run, and `resource` is anyone's input. */
+const base = (url: string) => {
+  let end = url.length;
+  while (url[end - 1] === "/") end--;
+  return url.slice(0, end);
+};
 export const issuer = () => base(env.API_URL);
 export const resourceUrl = () => `${base(env.API_URL)}/mcp`;
 

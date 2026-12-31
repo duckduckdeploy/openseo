@@ -43,6 +43,8 @@ export interface ExtractedPage {
 }
 
 const MAX_LINKS = 2000;
+/** Longer addresses are not followed or listed: no real page needs one, and every link of a crawl is kept in memory. */
+const MAX_URL = 2048;
 const MAX_IMAGES = 1000;
 const MAX_ASSETS = 200;
 const MAX_HEADINGS = 300;
@@ -109,7 +111,7 @@ export function analyseJsonLd(raw: string): StructuredDataBlock {
   } catch (err) {
     return { types: [], problems: [], error: err instanceof Error ? err.message : 'Invalid JSON' };
   }
-  const types: string[] = [];
+  const types = new Set<string>();
   const problems: string[] = [];
   const top: unknown[] = Array.isArray(data) ? data : [data];
   const nodes: Record<string, unknown>[] = [];
@@ -140,14 +142,14 @@ export function analyseJsonLd(raw: string): StructuredDataBlock {
       continue;
     }
     for (const type of nodeTypes) {
-      if (!types.includes(type)) types.push(type);
+      types.add(type);
       for (const prop of REQUIRED_PROPERTIES[type] ?? []) {
         const value = node[prop];
         if (value === undefined || value === null || value === '') problems.push(`${type}: missing "${prop}"`);
       }
     }
   }
-  return { types, problems };
+  return { types: [...types], problems };
 }
 
 export function extractPage(html: string, ctx: ExtractContext): ExtractedPage {
@@ -163,7 +165,11 @@ export function extractPage(html: string, ctx: ExtractContext): ExtractedPage {
       // keep the document URL
     }
   }
-  const resolve = (ref: string): string | null => normalizeUrl(ref, base, ctx.normalize);
+  const resolve = (ref: string): string | null => {
+    if (ref.length > MAX_URL) return null;
+    const url = normalizeUrl(ref, base, ctx.normalize);
+    return url && url.length <= MAX_URL ? url : null;
+  };
 
   const titleEls = $('title').filter((_, el) => $(el).closest('svg').length === 0);
   const titleEl = titleEls.first();

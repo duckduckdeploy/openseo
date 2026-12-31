@@ -406,18 +406,49 @@ const PROTECTION_MARKERS = ['challenge-platform', 'verifying you are human', 'px
 /** Visible characters a challenge page stays under. */
 const CHALLENGE_MAX_TEXT = 600;
 
-function visibleTextLength(html: string): number {
-  return html
-    .replace(/<(script|style|noscript|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim().length;
+/** Whether the page shows at least `count` characters of text. One pass over it, which ends as soon as the answer is known. */
+function showsText(html: string, count: number): boolean {
+  /** Hidden elements with no closing tag further on: looking again would read the rest of the page every time. */
+  const unclosed = new Set<string>();
+  const hidden = /<(script|style|noscript|svg|head)\b/iy;
+  let shown = 0;
+  let space = false;
+  for (let i = 0; i < html.length; ) {
+    if (html[i] === '<') {
+      hidden.lastIndex = i;
+      const name = hidden.exec(html)?.[1]?.toLowerCase();
+      let from = i;
+      if (name && !unclosed.has(name)) {
+        const close = new RegExp(`</${name}\\s*>`, 'gi');
+        close.lastIndex = i;
+        const found = close.exec(html);
+        if (found) from = found.index;
+        else unclosed.add(name);
+      }
+      const end = html.indexOf('>', from);
+      if (end !== -1) {
+        i = end + 1;
+        space = true;
+        continue;
+      }
+      // No tag closes any more: the rest is text.
+      return shown + html.slice(i).trim().length >= count;
+    }
+    if (/\s/.test(html[i] as string)) space = true;
+    else {
+      if (space && shown > 0) shown++;
+      space = false;
+      if (++shown >= count) return true;
+    }
+    i++;
+  }
+  return shown >= count;
 }
 
 export function looksLikeChallenge(html: string): boolean {
   const head = html.slice(0, 4000).toLowerCase();
   if (CHALLENGE_MARKERS.some((m) => head.includes(m))) return true;
-  return PROTECTION_MARKERS.some((m) => head.includes(m)) && visibleTextLength(html) < CHALLENGE_MAX_TEXT;
+  return PROTECTION_MARKERS.some((m) => head.includes(m)) && !showsText(html, CHALLENGE_MAX_TEXT);
 }
 
 export type ResponseClass = 'ok' | 'client_error' | 'server_error' | 'blocked' | 'rate_limited';

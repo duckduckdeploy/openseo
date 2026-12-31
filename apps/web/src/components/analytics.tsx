@@ -6,7 +6,7 @@ import { APP_URL } from '@/lib/site';
 
 /**
  * PostHog page views and clicks, on only when NEXT_PUBLIC_POSTHOG_KEY was set at build time.
- * Events go through the app's /ingest proxy (apps/app/next.config.ts), which keeps them first-party
+ * Events go through the app's /ingest proxy (apps/app/src/app/ingest), which keeps them first-party
  * without changing this site's URL handling. The cookie is shared with the app's subdomain, so a
  * visit here and the sign-up that follows are one person.
  */

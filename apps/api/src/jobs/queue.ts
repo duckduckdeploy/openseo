@@ -52,13 +52,17 @@ const QUEUES: Record<keyof JobMap, true> = {
 };
 
 // Jobs can be enqueued by the HTTP server even when the worker runs elsewhere.
-export async function enqueue<K extends keyof JobMap>(name: K, data: JobMap[K]): Promise<void> {
+export async function enqueue<K extends keyof JobMap>(name: K, data: JobMap[K], { delaySeconds }: { delaySeconds?: number } = {}): Promise<void> {
   await ensureStarted();
   // Long runs manage their own state rows; a crashed job is not blindly re-run.
-  await getBoss().send(name, data, { retryLimit: 0, expireInSeconds: 60 * 60 * 6 });
+  await getBoss().send(name, data, { retryLimit: 0, expireInSeconds: 60 * 60 * 6, ...(delaySeconds ? { startAfter: delaySeconds } : {}) });
 }
 
-export async function startWorker(log: FastifyBaseLogger) {
+/** Jobs that read pages other people wrote. They run in a process of their own (crawl-process.ts). */
+export const CRAWL_JOBS: ReadonlySet<string> = new Set<keyof JobMap>(["audit.run", "indexing.sync"]);
+export const OTHER_JOBS: ReadonlySet<string> = new Set(Object.keys(QUEUES).filter((name) => !CRAWL_JOBS.has(name)));
+
+export async function startWorker(log: FastifyBaseLogger, names: ReadonlySet<string>) {
   // Importing the job modules registers their handlers.
   await import("./rank");
   await import("./ai");
@@ -71,7 +75,7 @@ export async function startWorker(log: FastifyBaseLogger) {
   await ensureStarted();
   const b = getBoss();
   for (const [name, entry] of Object.entries(handlers)) {
-    if (!entry) continue;
+    if (!entry || !names.has(name)) continue;
     await b.work(name, { localConcurrency: entry.concurrency }, async (jobs) => {
       for (const job of jobs) {
         try {
@@ -83,9 +87,11 @@ export async function startWorker(log: FastifyBaseLogger) {
       }
     });
   }
-  await b.schedule("scheduler.tick", "*/5 * * * *");
-  await b.schedule("maintenance.cleanup", "*/15 * * * *");
-  log.info("worker started");
+  if (names.has("scheduler.tick")) {
+    await b.schedule("scheduler.tick", "*/5 * * * *");
+    await b.schedule("maintenance.cleanup", "*/15 * * * *");
+  }
+  log.info({ jobs: [...names] }, "worker started");
 }
 
 export async function stopWorker() {

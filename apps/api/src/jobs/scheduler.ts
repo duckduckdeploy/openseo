@@ -5,13 +5,12 @@ import { AppError, isRunInProgress } from "../lib/errors";
 import { failAiRun, startAiRun } from "../services/ai";
 import { cleanupOAuth } from "../services/oauth";
 import { buildAuditRequest, failAudit, startAudit } from "../services/audit";
+import { SYNC_CLAIM_MS } from "../services/indexing";
 import { resumeInterruptedRuns } from "../services/resume";
 import { failRankRun, startRankRun } from "../services/rank";
 import { dispatch } from "./dispatch";
 import { defineJob, enqueue } from "./queue";
 
-/** How long a claimed sync waits before it can be claimed again, in case its job never ran. */
-const SYNC_CLAIM_MS = 2 * 3_600_000;
 
 // How soon a schedule is retried when its tracker or project already has a run going, or the
 // queue could not take the run.

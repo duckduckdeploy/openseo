@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 
 const apiUrl = process.env.API_URL ?? "http://localhost:4100";
-const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
-const posthogAssets = posthogHost.replace("://us.i.", "://us-assets.i.").replace("://eu.i.", "://eu-assets.i.");
 
 const config: NextConfig = {
   transpilePackages: ["@openseo/shared"],
@@ -29,9 +27,6 @@ const config: NextConfig = {
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${apiUrl}/api/:path*` },
-      // PostHog, through this origin so blockers of third-party hosts do not drop it (src/lib/analytics.ts).
-      { source: "/ingest/static/:path*", destination: `${posthogAssets}/static/:path*` },
-      { source: "/ingest/:path*", destination: `${posthogHost}/:path*` },
     ];
   },
 };

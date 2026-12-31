@@ -32,8 +32,30 @@ const DISALLOW_ALL = (status: number): RobotsRules => ({ ...ALLOW_ALL(status), i
 /** robots.txt answered 5xx or 429, which Google treats as "disallow everything". */
 export const robotsUnavailable = (rules: RobotsRules): boolean => rules.status === 429 || rules.status >= 500;
 
+/** Rules kept from one robots.txt. The parser stores a rule once for every crawler its group names. */
+const ROBOTS_MAX_RULES = 100_000;
+
+/** The file up to the group that would take it over the limit. */
+function limitRules(text: string): string {
+  let agents = 0;
+  let rules = 0;
+  let inAgents = false;
+  const lines = /^[ \t]*(user-agent|allow|disallow)[ \t]*:/gim;
+  for (let match = lines.exec(text); match; match = lines.exec(text)) {
+    if (match[1]?.toLowerCase() === 'user-agent') {
+      agents = inAgents ? agents + 1 : 1;
+      inAgents = true;
+      continue;
+    }
+    inAgents = false;
+    rules += agents;
+    if (rules > ROBOTS_MAX_RULES) return text.slice(0, match.index);
+  }
+  return text;
+}
+
 export function parseRobots(robotsUrl: string, text: string, userAgent: string): RobotsRules {
-  const robots = robotsParser(robotsUrl, text);
+  const robots = robotsParser(robotsUrl, limitRules(text));
   const delay = robots.getCrawlDelay(userAgent);
   return {
     found: true,
@@ -106,7 +128,12 @@ export interface SitemapLimits {
   maxDocuments: number;
   maxDepth: number;
   maxUrls: number;
+  /** For one document. */
   maxBytes: number;
+  /** For all of them together, unpacked. */
+  maxTotalBytes: number;
+  /** For reading all of them. */
+  maxDurationMs: number;
 }
 
 export const DEFAULT_SITEMAP_LIMITS: SitemapLimits = {
@@ -115,6 +142,8 @@ export const DEFAULT_SITEMAP_LIMITS: SitemapLimits = {
   maxUrls: 50_000,
   // Google's per-sitemap limit (uncompressed).
   maxBytes: 50 * 1024 * 1024,
+  maxTotalBytes: 200 * 1024 * 1024,
+  maxDurationMs: 15 * 60_000,
 };
 
 export interface SitemapDiscovery {
@@ -150,13 +179,16 @@ export async function discoverSitemapUrls(
   const seen = new Set<string>();
   let queue = seeds.map((url) => ({ url, depth: 0 }));
   let fetched = 0;
+  let totalBytes = 0;
+  const deadline = Date.now() + limits.maxDurationMs;
+  const spent = () => fetched >= limits.maxDocuments || urls.length >= limits.maxUrls || totalBytes >= limits.maxTotalBytes || Date.now() >= deadline;
   const done = (): SitemapDiscovery => ({ urls, sources, lastmods, failed, sitemaps, tooLarge, capped });
 
-  while (queue.length > 0 && fetched < limits.maxDocuments && urls.length < limits.maxUrls) {
+  while (queue.length > 0 && !spent()) {
     const next: { url: string; depth: number }[] = [];
     for (const item of queue) {
       if (seen.has(item.url)) continue;
-      if (fetched >= limits.maxDocuments || urls.length >= limits.maxUrls) {
+      if (spent()) {
         capped = true;
         continue;
       }
@@ -185,6 +217,7 @@ export async function discoverSitemapUrls(
           continue;
         }
       }
+      totalBytes += bytes.length;
       const parsed = parseSitemapXml(decodeBody(bytes, res.headers?.get('content-type') ?? null));
       if (parsed.kind === 'unknown') {
         failed.push({ url: item.url, status: res.status, fromIndex: item.depth > 0 });

@@ -49,6 +49,8 @@ export interface CrawlOptions {
   maxPages?: number;
   /** Wall-clock budget. When it runs out no new URLs are started, pages in flight finish, and the crawl
    *  ends with `stoppedReason: 'time_limit'`. Default 1800000 (30 minutes). */
+  /** Characters of page data kept before the crawl ends with `stoppedReason: 'size_limit'`. Default 250 million. */
+  maxKeptChars?: number;
   maxDurationMs?: number;
   /** Maximum click depth for link-discovered URLs. Sitemap-only URLs are not depth-limited. */
   maxDepth?: number;
@@ -429,7 +431,7 @@ export interface HttpProbe {
 
 export type StatusClass = '2xx' | '3xx' | '4xx' | '5xx' | 'none';
 
-export type StopReason = 'completed' | 'max_pages' | 'time_limit' | 'rate_limited' | 'aborted';
+export type StopReason = 'completed' | 'max_pages' | 'time_limit' | 'size_limit' | 'rate_limited' | 'aborted';
 
 export interface CrawlSummary {
   startUrl: string;
