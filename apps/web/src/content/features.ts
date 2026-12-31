@@ -353,7 +353,7 @@ export const features: Feature[] = [
     ],
     capabilities: [
       {
-        title: '29 research tools',
+        title: '31 research tools',
         body: 'Keyword overview, ideas and difficulty, live Google SERPs to the top 100, domain overview, backlinks and link gap, competitors, page analysis, AI Overviews and Google Maps rankings, in any country or city.',
       },
       {

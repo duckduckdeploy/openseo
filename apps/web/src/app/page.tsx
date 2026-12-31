@@ -18,6 +18,7 @@ import { AUDIT_CHECKS } from '@/content/features';
 import { selfHostDocker } from '@/content/snippets';
 import { tour } from '@/content/tour';
 import { pageMeta } from '@/lib/metadata';
+import { organization } from '@/lib/schema';
 import { GITHUB_URL, SIGN_UP_URL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site';
 
 export const metadata = pageMeta({
@@ -72,14 +73,19 @@ export default function HomePage() {
       <JsonLd
         data={{
           '@context': 'https://schema.org',
-          '@type': 'SoftwareApplication',
-          name: SITE_NAME,
-          url: SITE_URL,
-          description: SITE_DESCRIPTION,
-          applicationCategory: 'BusinessApplication',
-          operatingSystem: 'Web, Linux, Windows, macOS (Docker)',
-          license: 'https://opensource.org/license/mit',
-          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          '@graph': [
+            organization,
+            {
+              '@type': 'SoftwareApplication',
+              name: SITE_NAME,
+              url: SITE_URL,
+              description: SITE_DESCRIPTION,
+              applicationCategory: 'BusinessApplication',
+              operatingSystem: 'Web, Linux, Windows, macOS (Docker)',
+              license: 'https://opensource.org/license/mit',
+              offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+            },
+          ],
         }}
       />
 

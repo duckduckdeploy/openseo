@@ -54,7 +54,7 @@ export default function McpToolsPage() {
 
       <h2 id="lookups">Paid lookups</h2>
       <p>
-        The 30 lookups share their names with the REST <code>/lookups/:name</code> routes. Their inputs are listed in
+        The 31 lookups share their names with the REST <code>/lookups/:name</code> routes. Their inputs are listed in
         each tool&apos;s schema. Prices are HybridAPI&apos;s; &quot;per 100&quot; prices are billed on rows returned, so
         the figure for the default size is the most it can cost.
       </p>

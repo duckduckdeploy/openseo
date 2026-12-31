@@ -7,6 +7,9 @@ import { SquareCode } from 'lucide-react';
  */
 const BRANDS = {
   github: { name: 'GitHub', mono: true },
+  x: { name: 'X', mono: true },
+  instagram: { name: 'Instagram', mono: true },
+  youtube: { name: 'YouTube', mono: true },
   docker: { name: 'Docker', mono: true, color: '#2496ED' },
   postgresql: { name: 'PostgreSQL', mono: true, color: '#4169E1' },
   googlesearchconsole: { name: 'Google Search Console', mono: true, color: '#458CF5' },

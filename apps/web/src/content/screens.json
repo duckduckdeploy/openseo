@@ -1,4 +1,8 @@
 {
+  "agent-setup": {
+    "width": 1120,
+    "height": 547
+  },
   "ai-overview-checker": {
     "width": 1440,
     "height": 900
@@ -190,6 +194,10 @@
   "search-bar-city": {
     "width": 1176,
     "height": 110
+  },
+  "search-performance": {
+    "width": 1440,
+    "height": 900
   },
   "seo-audit": {
     "width": 1440,

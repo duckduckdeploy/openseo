@@ -10,6 +10,15 @@ export const APP_URL = env(process.env.NEXT_PUBLIC_APP_URL, 'http://localhost:32
 export const GITHUB_URL: string =
   process.env.NEXT_PUBLIC_GITHUB_URL?.trim().replace(/\/+$/, '') || 'https://github.com/duckduckdeploy/openseo';
 
+/** The project's own profiles: linked in the footer, and `sameAs` in structured data. */
+export const X_URL = 'https://x.com/tryopenseo';
+export const SOCIAL_LINKS = [
+  { brand: 'github', label: 'GitHub', url: GITHUB_URL },
+  { brand: 'x', label: 'X', url: X_URL },
+  { brand: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/tryopenseo' },
+  { brand: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/@openseohq' },
+] as const;
+
 /** The public API address. Agents connect to `${PUBLIC_API_URL}/mcp`. */
 export const PUBLIC_API_URL = env(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:4100');
 export const MCP_URL = `${PUBLIC_API_URL}/mcp`;
