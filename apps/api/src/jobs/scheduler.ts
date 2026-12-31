@@ -4,7 +4,8 @@ import { nextRunAfter } from "../lib/pool";
 import { AppError, isRunInProgress } from "../lib/errors";
 import { failAiRun, startAiRun } from "../services/ai";
 import { cleanupOAuth } from "../services/oauth";
-import { buildAuditRequest, failAudit, resumeInterruptedAudits, startAudit } from "../services/audit";
+import { buildAuditRequest, failAudit, startAudit } from "../services/audit";
+import { resumeInterruptedRuns } from "../services/resume";
 import { failRankRun, startRankRun } from "../services/rank";
 import { dispatch } from "./dispatch";
 import { defineJob, enqueue } from "./queue";
@@ -25,12 +26,12 @@ const retrySoon = (error: unknown) => isRunInProgress(error) || (error instanceo
 defineJob("scheduler.tick", 1, async (_data, log) => {
   const now = new Date();
 
-  // Audits cut off by a restart or crash start over (see resumeInterruptedAudits).
-  const resumed = await resumeInterruptedAudits().catch((error) => {
-    log.error({ err: error }, "resuming interrupted audits failed");
+  // Audits, rank checks, AI runs and grids cut off by a restart or crash go on.
+  const resumed = await resumeInterruptedRuns().catch((error) => {
+    log.error({ err: error }, "resuming interrupted runs failed");
     return 0;
   });
-  if (resumed > 0) log.info({ resumed }, "interrupted audits restarted");
+  if (resumed > 0) log.info({ resumed }, "interrupted runs restarted");
 
   const dueTrackers = await dataDb
     .select()

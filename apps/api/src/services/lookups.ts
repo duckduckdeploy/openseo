@@ -21,6 +21,8 @@ export type Estimate = { min: number; max: number | null; formula?: string };
 /** `partial`: some paid parts failed; the result is returned but not cached. */
 type Result = { data: unknown; costUsd: number; partial?: boolean };
 
+export type RunPart = (name: string, input: unknown) => Promise<Result>;
+
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export type Lookup<S extends z.ZodObject = z.ZodObject> = {
@@ -32,8 +34,12 @@ export type Lookup<S extends z.ZodObject = z.ZodObject> = {
   ttl: number;
   input: S;
   estimate: (input: z.infer<S>, project: Project) => Estimate;
-  /** `maxCostUsd` is passed only to lookups without an upper price (estimate.max null), which must stay under it while running. */
-  run: (yep: YepApi, input: z.infer<S>, project: Project, limits: { maxCostUsd?: number }) => Promise<Result>;
+  /**
+   * `maxCostUsd` is passed only to lookups without an upper price (estimate.max null), which must stay
+   * under it while running. `part` runs another lookup for the same user and market through the cache:
+   * what the user already bought is reused for free.
+   */
+  run: (yep: YepApi, input: z.infer<S>, project: Project, context: { maxCostUsd?: number; part: RunPart }) => Promise<Result>;
 };
 
 const HOUR = 3600;
@@ -904,16 +910,12 @@ lookups.push(
       const { first, gaps } = auditParts(i, ["competitor-a.com", "competitor-b.com"]);
       return addEstimates(...[...Object.values(first), ...Object.values(gaps)].map(([name, input]) => partOf(name).estimate(partOf(name).input.parse(input), p)));
     },
-    run: async (yep, i, p) => {
+    run: async (_yep, i, _p, { part }) => {
       let costUsd = 0;
       const errors: { part: string; message: string }[] = [];
       const runParts = async <K extends string>(parts: Record<K, readonly [string, object]>) => {
         const keys = Object.keys(parts) as K[];
-        const settled = await Promise.allSettled(keys.map((key) => {
-          const [name, input] = parts[key];
-          const lookup = partOf(name);
-          return lookup.run(yep, lookup.input.parse(input), p, {});
-        }));
+        const settled = await Promise.allSettled(keys.map((key) => part(parts[key][0], parts[key][1])));
         const out = {} as Record<K, any>;
         settled.forEach((result, index) => {
           const key = keys[index] as K;

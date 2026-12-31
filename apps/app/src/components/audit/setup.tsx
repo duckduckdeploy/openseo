@@ -42,7 +42,7 @@ export function formFrom(settings: AuditSettings | null, domain: string | null):
     exclude: (settings?.exclude ?? []).join("\n"),
     include: (settings?.include ?? []).join("\n"),
     checkExternalLinks: settings?.checkExternalLinks ?? true,
-    schedule: settings?.schedule ?? "weekly",
+    schedule: settings?.schedule ?? "manual",
   };
 }
 

@@ -185,9 +185,9 @@ export async function auditRoutes(app: FastifyInstance) {
     if (changesLimit && overRenderLimit(input.renderMode ?? current?.renderMode ?? "auto", input.maxPages ?? current?.maxPages ?? 0)) {
       throw badRequest(`Audits that render every page are limited to ${MAX_RENDERED_PAGES} pages`);
     }
-    const nextSchedule = input.schedule ?? current?.schedule ?? "weekly";
+    const nextSchedule = input.schedule ?? current?.schedule ?? "manual";
     const scheduleChanged = !current || (input.schedule !== undefined && input.schedule !== current.schedule);
-    const values = { ...input, updatedAt: new Date(), ...(scheduleChanged ? { nextRunAt: firstRunAt(nextSchedule) } : {}) };
+    const values = { ...input, schedule: nextSchedule, updatedAt: new Date(), ...(scheduleChanged ? { nextRunAt: firstRunAt(nextSchedule) } : {}) };
     const [saved] = await dataDb
       .insert(schema.auditSettings)
       .values({ projectId: project.id, ...values })

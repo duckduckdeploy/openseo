@@ -12,7 +12,6 @@ import { withoutNul } from "../lib/strip-nul";
 import { errorMessage, getYep, isFatalForRun } from "../lib/yep";
 import { compareWithPrevious, findPreviousAudit, groupKey, hostKey } from "./audit-history";
 import { auditTraffic } from "./google";
-import { dispatch } from "../jobs/dispatch";
 
 export const MAX_AUDIT_PAGES = env.AUDIT_MAX_PAGES;
 export const MAX_TOOL_PAGES = env.AUDIT_TOOL_MAX_PAGES;
@@ -216,31 +215,8 @@ export async function failAudit(auditId: string, message: string) {
   if (failed) track(failed.userId, "site_audit_finished", { project_id: failed.projectId, status: "failed", error: message });
 }
 
-/** How often a running audit touches its heartbeat, and how long a silent one is given before it is restarted. */
+/** How often a running audit touches its heartbeat. One silent for two minutes is restarted (services/resume.ts). */
 const HEARTBEAT_MS = 30_000;
-const STALE_AFTER = sql`interval '2 minutes'`;
-/** Restarts after an interruption before the audit is failed instead. */
-const MAX_RESTARTS = 2;
-
-/**
- * Audits whose heartbeat stopped because their worker was restarted (a deploy) or crashed. Each goes
- * back to the queue and starts over: the crawl is free, and paid rendering keeps counting against
- * the same cap. After MAX_RESTARTS it fails instead. Returns how many were restarted.
- */
-export async function resumeInterruptedAudits(): Promise<number> {
-  const stale = and(eq(schema.audits.status, "running"), lt(sql`coalesce(${schema.audits.heartbeatAt}, ${schema.audits.createdAt})`, sql`now() - ${STALE_AFTER}`));
-  await dataDb
-    .update(schema.audits)
-    .set({ status: "failed", error: "Interrupted more than once; start it again", finishedAt: new Date() })
-    .where(and(stale, gte(schema.audits.attempts, MAX_RESTARTS)));
-  const requeued = await dataDb
-    .update(schema.audits)
-    .set({ status: "queued", attempts: sql`${schema.audits.attempts} + 1`, phase: null, pagesCrawled: 0, heartbeatAt: null, startedAt: null })
-    .where(stale)
-    .returning({ id: schema.audits.id });
-  for (const { id } of requeued) await dispatch("audit.run", { auditId: id }, (message) => failAudit(id, message)).catch(() => {});
-  return requeued.length;
-}
 
 /**
  * Runs a queued audit: crawls, compares with the previous audit and stores everything in one
@@ -269,7 +245,7 @@ export async function processAudit(auditId: string, overrides: Partial<CrawlOpti
   let cancelled = false;
 
   // A steady heartbeat while the audit runs, through the checks after the last page and the storing
-  // too, so one that stops beating was interrupted (see resumeInterruptedAudits). It also notices a
+  // too, so one that stops beating was interrupted (see services/resume.ts). It also notices a
   // cancel between pages.
   const heartbeat = setInterval(() => {
     void dataDb

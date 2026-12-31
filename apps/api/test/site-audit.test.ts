@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dataDb, schema } from "../src/db";
-import { processAudit, resumeInterruptedAudits } from "../src/services/audit";
+import { processAudit } from "../src/services/audit";
+import { resumeInterruptedRuns } from "../src/services/resume";
 import { csvLine } from "../src/services/audit-export";
 // Registers the scheduler.tick handler with the recording queue.
 import "../src/jobs/scheduler";
@@ -243,18 +244,18 @@ describe("the Site Audit tool", () => {
 
     // A live audit is left alone.
     await dataDb.update(schema.audits).set({ status: "running", heartbeatAt: new Date() }).where(eq(schema.audits.id, audit.id));
-    expect(await resumeInterruptedAudits()).toBe(0);
+    expect(await resumeInterruptedRuns()).toBe(0);
 
     await stall(0);
     harness.enqueued.length = 0;
-    expect(await resumeInterruptedAudits()).toBe(1);
+    expect(await resumeInterruptedRuns()).toBe(1);
     expect(await row()).toMatchObject({ status: "queued", attempts: 1, heartbeatAt: null, costUsd: 0.06 });
     expect(harness.enqueued).toEqual([{ name: "audit.run", data: { auditId: audit.id } }]);
     await processAudit(audit.id, crawlLocally());
     expect((await row()).status).toBe("completed");
 
     await stall(2);
-    expect(await resumeInterruptedAudits()).toBe(0);
+    expect(await resumeInterruptedRuns()).toBe(0);
     expect(await row()).toMatchObject({ status: "failed", error: "Interrupted more than once; start it again" });
   });
 });
@@ -282,6 +283,8 @@ describe("site audit settings and schedules", () => {
   it("saves settings that later runs use, and schedules them", async () => {
     const { api, project } = await readyUser();
     expect(await api.ok("GET", `/projects/${project.id}/audit-settings`)).toBeNull();
+    // Nothing runs, or spends, on a schedule nobody asked for.
+    expect(await api.ok("PUT", `/projects/${project.id}/audit-settings`, { maxPages: 100 })).toMatchObject({ schedule: "manual", nextRunAt: null });
     const saved = await api.ok("PUT", `/projects/${project.id}/audit-settings`, { maxPages: 250, renderMode: "auto", useFallback: true, maxCostUsd: 2, exclude: ["/cart*"], schedule: "monthly" });
     expect(saved).toMatchObject({ maxPages: 250, renderMode: "auto", useFallback: true, maxCostUsd: 2, exclude: ["/cart*"], schedule: "monthly" });
     expect(new Date(saved.nextRunAt).getTime()).toBeGreaterThan(Date.now());

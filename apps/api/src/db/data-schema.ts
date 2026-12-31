@@ -149,6 +149,8 @@ export const rankRuns = pgTable(
     done: integer("done").notNull().default(0),
     failed: integer("failed").notNull().default(0),
     costUsd: doublePrecision("cost_usd").notNull().default(0),
+    // Times it was put back in the queue after its worker stopped (see services/resume.ts).
+    attempts: integer("attempts").notNull().default(0),
     error: text("error"),
     createdAt: createdAt(),
     // Touched on every bit of progress; cleanup fails runs whose heartbeat has gone quiet.
@@ -249,6 +251,8 @@ export const aiRuns = pgTable(
     // Spending ceiling for this run. Answers are token-priced with no upper bound, so the
     // ceiling is enforced while the run goes: it stops before an answer that could cross it.
     maxCostUsd: doublePrecision("max_cost_usd"),
+    // Times it was put back in the queue after its worker stopped (see services/resume.ts).
+    attempts: integer("attempts").notNull().default(0),
     error: text("error"),
     createdAt: createdAt(),
     // Touched on every bit of progress; cleanup fails runs whose heartbeat has gone quiet.
@@ -490,6 +494,8 @@ export const geoGrids = pgTable(
     averagePosition: doublePrecision("average_position"),
     foundIn: integer("found_in"),
     costUsd: doublePrecision("cost_usd").notNull().default(0),
+    // Times it was put back in the queue after its worker stopped (see services/resume.ts).
+    attempts: integer("attempts").notNull().default(0),
     error: text("error"),
     createdAt: createdAt(),
     // Touched on every bit of progress; cleanup fails runs whose heartbeat has gone quiet.

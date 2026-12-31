@@ -86,8 +86,9 @@ export default function HowItWorksPage() {
           minutes later.
         </li>
         <li>
-          A run whose worker stopped (a crash or a restart) is marked failed after 30 minutes without progress, so it
-          never blocks its tracker or project for long.
+          A run whose worker stopped (a crash or a restart) carries on within a few minutes. Rank checks, AI answers and
+          grid points it already has are kept and not paid for again; only the few calls in progress at that moment are
+          repeated. A site audit crawls again from the start. After a third interruption the run is marked failed.
         </li>
       </ul>
 

@@ -93,8 +93,9 @@ export default function ErrorsPage() {
           of repeating it. Fix the cause and run again.
         </li>
         <li>
-          <strong>failed: Interrupted before it finished</strong>: the worker stopped making progress for 30 minutes
-          (a restart or crash). Run it again.
+          <strong>failed: Interrupted more than once</strong>: the worker was restarted or crashed three times during
+          the run. After the first two, a run carries on by itself within a few minutes and keeps the results it has.
+          Start it again.
         </li>
         <li>
           <strong>cancelled</strong>: you cancelled it, or an AI visibility run reached its cost ceiling. Results
