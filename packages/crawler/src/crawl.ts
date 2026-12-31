@@ -1,6 +1,7 @@
 import { computeAiDiscoverability } from './ai';
 import { DEFAULT_THRESHOLDS, computeIndexability, crossPageIssues, markIndexability, pageIssues, summarise } from './analyse';
 import { canonicalFromLinkHeader, extractPage, extractSecurityHeaders } from './extract';
+import { limitNesting } from './nesting';
 import type { ExtractedPage } from './extract';
 import { emptyInlinks } from './graph';
 import { Pace } from './pace';
@@ -494,7 +495,14 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
     if (html !== null) page.sizeBytes = out.body?.byteLength ?? 0;
 
     let cls = classifyResponse(out.status, out.headers, html);
-    const extract = (source: string): ExtractedPage => extractPage(source, { url, isInternal, normalize: fetchNorm });
+    const extract = (source: string): ExtractedPage => {
+      const safe = limitNesting(source);
+      if (safe.length < source.length) {
+        page.truncated = true;
+        log('warn', `${url} nests its tags too deeply; only the start of it was read`);
+      }
+      return extractPage(safe, { url, isInternal, normalize: fetchNorm });
+    };
 
     /** Replaces the fetched HTML with HTML obtained another way. False when that gave nothing usable. */
     const useAlternate = async (via: Exclude<FetchVia, 'direct'>, get: (u: string) => Promise<RenderResult | null>): Promise<boolean> => {
