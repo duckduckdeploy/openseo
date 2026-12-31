@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: TopicPageProps): Promise<Meta
     title: `${titleCase(category.heading)}: ${count} Definitions`,
     description: `${category.heading}, explained in plain English: ${category.summary.charAt(0).toLowerCase()}${category.summary.slice(1)} ${count} terms in the OpenSEO glossary.`.slice(0, 160),
     path: `/glossary/topics/${category.id}`,
+    noIndex: true,
+    noFollow: true,
   });
 }
 

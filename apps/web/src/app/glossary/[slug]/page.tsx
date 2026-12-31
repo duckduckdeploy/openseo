@@ -46,6 +46,8 @@ export async function generateMetadata({ params }: TermPageProps): Promise<Metad
     title: glossaryTitles[term.slug] ?? (question.length + suffix.length <= 50 ? `${question}${suffix}` : question),
     description: plainText(term.short),
     path: `/glossary/${term.slug}`,
+    noIndex: true,
+    noFollow: true,
     ogTitle: whatIs(term),
     article: { author: osamaKhan.name, published: publishedOn(slug), updated: updatedOn(slug) },
     ogIllustration: glossaryImages[term.slug] ? term.slug : undefined,

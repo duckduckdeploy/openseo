@@ -16,6 +16,8 @@ export const metadata = pageMeta({
   title: `SEO Glossary: ${COUNT} SEO Terms and Definitions`,
   description: `${COUNT} SEO terms explained in plain English: keyword research, technical SEO, link building, local SEO, AI search, and white, grey and black hat SEO.`,
   path: '/glossary',
+  noIndex: true,
+  noFollow: true,
 });
 
 const START_HERE = ['seo', 'serp', 'search-intent', 'keyword-research', 'on-page-seo', 'technical-seo', 'link-building', 'eeat', 'black-hat-seo'];
