@@ -52,7 +52,8 @@ export default function RankTrackingTutorial() {
         <p>
           A check costs $0.01 for every 10 results it reads: $0.02 for the top 20, $0.05 for the top 50 and $0.10 for
           the top 100, per keyword and device. 100 keywords on desktop checked daily cost about $60 a month at the top 20,
-          or $300 at the top 100; checked weekly, about $9 or $43.
+          or $300 at the top 100; checked weekly, about $9 or $43. A keyword with a search operator such as{' '}
+          <code>site:</code> costs three times as much.
         </p>
       </Callout>
 

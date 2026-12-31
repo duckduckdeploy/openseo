@@ -146,13 +146,15 @@ export const lookups: Lookup[] = [
     name: "serp",
     title: "Google results",
     description:
-      "Live Google results for a query: organic results plus SERP features (featured snippet, People Also Ask, local pack and more). $0.01 per 10 results. Set one of locationCode, locationName or coordinates for city-level results.",
+      "Live Google results for a query: organic results plus SERP features (featured snippet, People Also Ask, local pack and more). $0.01 per 10 results, or $0.03 when the query uses site:, inurl:, intitle:, intext:, allinurl:, allintitle: or filetype:. time and sortByDate find recent results at no extra cost. Set one of locationCode, locationName or coordinates for city-level results.",
     feature: "serp",
     ttl: HOUR,
     input: z.object({
       query: zQuery(),
       depth: z.number().int().min(10).max(100).default(20),
       device: z.enum(["desktop", "mobile"]).default("desktop"),
+      time: z.enum(["hour", "day", "week", "month", "year"]).optional().describe("Only results from the past hour, day, week, month or year"),
+      sortByDate: z.boolean().optional().describe("Newest results first"),
       locationName: z.string().max(200).optional().describe('e.g. "Austin,Texas,United States"'),
       latitude: z.number().min(-90).max(90).optional(),
       longitude: z.number().min(-180).max(180).optional(),
@@ -167,7 +169,7 @@ export const lookups: Lookup[] = [
           : i.locationName
             ? { location_name: i.locationName }
             : { location_code: i.locationCode ?? p.locationCode };
-      const res = await yep.serp.google({ query: i.query, depth: i.depth, device: i.device, language: i.language ?? p.language, ...where });
+      const res = await yep.serp.google({ query: i.query, depth: i.depth, device: i.device, language: i.language ?? p.language, time: i.time, sort_by_date: i.sortByDate || undefined, ...where });
       return { data: normalizeSerp(res.data), costUsd: res.costUsd };
     },
   }),
@@ -188,7 +190,7 @@ export const lookups: Lookup[] = [
     name: "serp_features",
     title: "SERP features and AI Overviews",
     description:
-      "For up to 100 keywords: which SERP features Google shows on the first page (AI Overview, featured snippet, People Also Ask, local pack, video and more), the pages each AI Overview cites, and, when a domain is given, the features it owns, whether the AI Overview cites it and its organic position in the top 10. $0.01 per keyword.",
+      "For up to 100 keywords: which SERP features Google shows on the first page (AI Overview, featured snippet, People Also Ask, local pack, video and more), the pages each AI Overview cites, and, when a domain is given, the features it owns, whether the AI Overview cites it and its organic position in the top 10. $0.01 per keyword, $0.03 for one with an operator such as site:.",
     feature: "serp",
     ttl: 6 * HOUR,
     input: z.object({
@@ -199,8 +201,9 @@ export const lookups: Lookup[] = [
       language,
     }),
     estimate: (i) => {
-      const each = estimateCost("/v1/serp/google", { query: i.keywords[0] ?? "", depth: 10 });
-      return { min: sum(...i.keywords.map(() => each.min)), max: sum(...i.keywords.map(() => each.max ?? each.min)), formula: `$${each.min.toFixed(2)} per keyword` };
+      // Keywords with an operator such as site: cost more than the rest.
+      const total = sum(...i.keywords.map((query) => estimateCost("/v1/serp/google", { query, depth: 10 }).min));
+      return { min: total, max: total, formula: "$0.01 per keyword, $0.03 with an operator such as site:" };
     },
     run: async (yep, i, p) => {
       const own = i.domain ?? null;

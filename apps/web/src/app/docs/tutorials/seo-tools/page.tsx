@@ -163,7 +163,8 @@ export default function SeoToolsGuide() {
       <p>
         The same results table as in the keyword overview, on its own, with authority metrics for every page and a{' '}
         <strong>device</strong> choice: desktop or mobile. It starts with the top 10 and goes as deep as the top 100
-        (pages 1 to 10). Use it to check a results page in a city, or on phones, without the rest of the overview.
+        (pages 1 to 10). <strong>Any time</strong> narrows it to pages from the past hour, day, week, month or year, and{' '}
+        <strong>Newest first</strong> sorts them by date; neither changes the price. Use it to check a results page in a city, or on phones, without the rest of the overview.
       </p>
 
       <h2 id="seo-audit">SEO audit</h2>

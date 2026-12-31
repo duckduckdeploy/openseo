@@ -2,14 +2,15 @@
 
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { ListOrdered, Monitor, Smartphone } from "lucide-react";
+import { CalendarClock, ListOrdered, Monitor, Smartphone } from "lucide-react";
 import { RunPrompt, ViewErrors, ViewMeta } from "@/components/research/lookup-ui";
 import { DifficultyPill, IntentBadge } from "@/components/research/pills";
 import { SearchBar, useChangeMarket, useMarket, useToolNav } from "@/components/research/search-bar";
 import { authorityInputs, type Device, featureLabel, SERP_RESULTS, SerpOverview, serpInput, Skeleton, topOrganic } from "@/components/research/serp-overview";
 import { KeywordLink } from "@/components/research/tool-link";
-import type { KeywordMetrics, SerpData, SerpInput, UrlMetricsData, UrlMetricsInput } from "@/components/research/types";
+import type { KeywordMetrics, SerpData, SerpInput, SerpTime, UrlMetricsData, UrlMetricsInput } from "@/components/research/types";
 import { finite, queryParam } from "@/components/research/util";
+import { Check } from "@/components/tracking/kit";
 import { Badge, Card, PageHeader, Select, WithIcon } from "@/components/ui";
 import { compact } from "@/lib/api";
 import type { Project } from "@/lib/hooks";
@@ -19,10 +20,18 @@ import { lookupMarket, type Market, marketName } from "@/lib/scope";
 type MetricsInput = { keywords: string[]; country?: string; cityLocationCode?: number; language?: string; includeClickstream?: boolean };
 type MetricsData = { keywords?: KeywordMetrics[] | null };
 
-const inputsFor = (keyword: string, device: Device, market: Market, results: number) =>
+const TIMES: [SerpTime, string][] = [
+  ["hour", "Past hour"],
+  ["day", "Past 24 hours"],
+  ["week", "Past week"],
+  ["month", "Past month"],
+  ["year", "Past year"],
+];
+
+const inputsFor = (keyword: string, device: Device, market: Market, results: number, time: SerpTime | undefined, newest: boolean) =>
   keyword
     ? {
-        serp: { ...serpInput(keyword, device, results), ...lookupMarket(market, { area: true }) } satisfies SerpInput,
+        serp: { ...serpInput(keyword, device, results), ...(time ? { time } : {}), ...(newest ? { sortByDate: true } : {}), ...lookupMarket(market, { area: true }) } satisfies SerpInput,
         // The keyword's volume, for estimated visits per result: local when a city or state is chosen.
         metrics: (market.area
           ? { keywords: [keyword], cityLocationCode: market.area.code, language: market.language }
@@ -30,11 +39,10 @@ const inputsFor = (keyword: string, device: Device, market: Market, results: num
       }
     : null;
 
-
 /**
  * The live Google results for a keyword, page 1 to page 10, as searchers in the market (or a city
  * or state in it) see them on desktop or mobile, with the keyword's volume and the authority of
- * every result. The URL is the view: ?q=&device=&results=&country=&lang=&loc=.
+ * every result. The URL is the view: ?q=&device=&results=&time=&newest=&country=&lang=&loc=.
  */
 export function SerpChecker({ project }: { project: Project }) {
   const params = useSearchParams();
@@ -46,7 +54,10 @@ export function SerpChecker({ project }: { project: Project }) {
   const asked = Number(params.get("results"));
   const results = (SERP_RESULTS as readonly number[]).includes(asked) ? asked : 10;
 
-  const inputs = useMemo(() => inputsFor(keyword, device, market, results), [keyword, device, market, results]);
+  const time = TIMES.find(([key]) => key === params.get("time"));
+  const newest = params.get("newest") === "1";
+
+  const inputs = useMemo(() => inputsFor(keyword, device, market, results, time?.[0], newest), [keyword, device, market, results, time, newest]);
   const serp = useLookupQuery<SerpData, SerpInput>(project.id, "serp", inputs?.serp ?? null);
   const metrics = useLookupQuery<MetricsData, MetricsInput>(project.id, "keyword_metrics", inputs?.metrics ?? null);
 
@@ -115,6 +126,19 @@ export function SerpChecker({ project }: { project: Project }) {
             ))}
           </Select>
         </WithIcon>
+        <WithIcon icon={CalendarClock} className="w-40">
+          <Select value={time?.[0] ?? ""} onChange={(event) => nav({ time: event.target.value || null })} aria-label="Published" className="h-9 pl-9">
+            <option value="">Any time</option>
+            {TIMES.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </WithIcon>
+        <Check checked={newest} onChange={(checked) => nav({ newest: checked })}>
+          <span className="text-[13px]">Newest first</span>
+        </Check>
         <span className="text-xs text-muted">Page 1 to page {results / 10} of Google</span>
       </SearchBar>
 
@@ -129,6 +153,8 @@ export function SerpChecker({ project }: { project: Project }) {
               </h2>
               <p className="text-[13px] text-muted">
                 {marketName(market)} · <span className="uppercase">{market.language}</span> · {device} · {shown < results ? `${shown} results` : `top ${results}`}
+                {time && ` · ${time[1].toLowerCase()}`}
+                {newest && " · newest first"}
               </p>
             </div>
             <dl className="flex flex-wrap gap-x-6 gap-y-2 text-[13px]">

@@ -34,7 +34,7 @@ describe('request construction', () => {
       depth: 50,
       device: 'mobile',
       location_code: 1023191,
-      stop_at_domain: 'stripe.com',
+      time: 'week',
       language: undefined,
     });
     expect(requests).toHaveLength(1);
@@ -48,7 +48,7 @@ describe('request construction', () => {
       depth: 50,
       device: 'mobile',
       location_code: 1023191,
-      stop_at_domain: 'stripe.com',
+      time: 'week',
     });
   });
 
@@ -183,16 +183,6 @@ describe('envelope and cost', () => {
       requestId: 'req-1',
     });
     expect(res.ms).toBeGreaterThanOrEqual(0);
-  });
-
-  it('bills stop_at_domain calls on pagesFetched', async () => {
-    const { fetch } = fakeFetch(
-      ok({ query: 'q', totalResults: 1, itemTypes: ['organic'], results: [], pagesFetched: 2 }),
-    );
-    const yep = createYepApi({ apiKey: KEY, fetch });
-    const res = await yep.serp.google({ query: 'q', depth: 50, stop_at_domain: 'stripe.com' });
-    expect(res.data.pagesFetched).toBe(2);
-    expect(res).toMatchObject({ costUsd: 0.02, costEstimated: true });
   });
 
   it('uses the costUsd reported by AI chat and exposes sources', async () => {

@@ -1,5 +1,5 @@
-import { rankCheckUsd, serpResultHost } from "@openseo/shared";
-import type { GoogleSerpData } from "@openseo/yepapi";
+import { serpResultHost } from "@openseo/shared";
+import { estimateCost, type GoogleSerpData } from "@openseo/yepapi";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { dataDb, db, schema } from "../db";
 import { track } from "../lib/analytics";
@@ -24,11 +24,14 @@ export async function requireTracker(userId: string, trackerId: string) {
   return row;
 }
 
-/** Each keyword and device is one check of the tracker's depth: $0.02 (top 20), $0.05 (top 50) or $0.10 (top 100). */
-export function estimateRun(tracker: Pick<Tracker, "devices" | "depth">, keywordCount: number) {
-  const checks = keywordCount * tracker.devices.length;
-  const cost = Math.round(checks * rankCheckUsd(tracker.depth) * 100) / 100;
-  return { checks, min: cost, max: cost };
+/**
+ * Each keyword and device is one check of the tracker's depth: $0.02 (top 20), $0.05 (top 50) or
+ * $0.10 (top 100), and three times that for a keyword with an operator such as site:.
+ */
+export function estimateRun(tracker: Pick<Tracker, "devices" | "depth">, keywords: string[]) {
+  const once = keywords.reduce((total, query) => total + estimateCost("/v1/serp/google", { query, depth: tracker.depth }).min, 0);
+  const cost = Math.round(once * tracker.devices.length * 100) / 100;
+  return { checks: keywords.length * tracker.devices.length, min: cost, max: cost };
 }
 
 export type ParsedSerp = {
@@ -56,7 +59,7 @@ export function parseSerp(data: GoogleSerpData, domain: string, requestedDepth: 
     position: own?.rank ?? null,
     url: own?.url ?? null,
     title: own?.title ?? null,
-    checkedDepth: data.pagesFetched ? data.pagesFetched * 10 : requestedDepth,
+    checkedDepth: requestedDepth,
     features,
     ownedFeatures,
     inLocalPack: hasLocalPack ? ownedFeatures.includes("localPack") : null,
@@ -70,13 +73,13 @@ export function parseSerp(data: GoogleSerpData, domain: string, requestedDepth: 
 /** Keywords removed from a tracker stay in the table for their history; these are the ones still tracked. */
 const isTracked = (trackerId: string) => and(eq(schema.rankKeywords.trackerId, trackerId), isNull(schema.rankKeywords.removedAt));
 
-export async function activeKeywordCount(trackerId: string): Promise<number> {
-  const [{ count } = { count: 0 }] = await dataDb.select({ count: sql<number>`count(*)::int` }).from(schema.rankKeywords).where(isTracked(trackerId));
-  return count;
+export async function activeKeywords(trackerId: string): Promise<string[]> {
+  const rows = await dataDb.select({ keyword: schema.rankKeywords.keyword }).from(schema.rankKeywords).where(isTracked(trackerId));
+  return rows.map((row) => row.keyword);
 }
 
 export async function startRankRun(trackerId: string, trigger: "manual" | "schedule" | "api") {
-  if (!(await activeKeywordCount(trackerId))) throw conflict("Add at least one keyword before running a check");
+  if (!(await activeKeywords(trackerId)).length) throw conflict("Add at least one keyword before running a check");
   try {
     const [run] = await dataDb.insert(schema.rankRuns).values({ trackerId, trigger }).returning();
     return run as typeof schema.rankRuns.$inferSelect;

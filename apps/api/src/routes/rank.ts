@@ -8,7 +8,7 @@ import { toDomain } from "../lib/domain";
 import { AppError, badRequest, notFound, parse, uuidParam } from "../lib/errors";
 import { firstRunAt } from "../lib/pool";
 import { dispatch } from "../jobs/dispatch";
-import { activeKeywordCount, estimateRun, failRankRun, requireTracker, startRankRun, trackerCompetitors, trackerResults } from "../services/rank";
+import { activeKeywords, estimateRun, failRankRun, requireTracker, startRankRun, trackerCompetitors, trackerResults } from "../services/rank";
 
 const keywordList = zKeywords(1000);
 const device = z.enum(["desktop", "mobile"]);
@@ -40,7 +40,7 @@ export async function rankRoutes(app: FastifyInstance) {
       .select({
         tracker: schema.rankTrackers,
         // Correlated subqueries name the outer table explicitly: a bare "id" would bind to the inner table.
-        keywords: sql<number>`(select count(*)::int from rank_keywords k where k.tracker_id = "rank_trackers"."id" and k.removed_at is null)`,
+        keywords: sql<string[]>`(select coalesce(array_agg(k.keyword), '{}') from rank_keywords k where k.tracker_id = "rank_trackers"."id" and k.removed_at is null)`,
         lastRunAt: sql<string | null>`(select to_char(max(finished_at) at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') from rank_runs r where r.tracker_id = "rank_trackers"."id" and r.status = 'completed')`,
         activeRun: sql<string | null>`(select id from rank_runs r where r.tracker_id = "rank_trackers"."id" and r.status in ('queued','running') limit 1)`,
       })
@@ -49,7 +49,7 @@ export async function rankRoutes(app: FastifyInstance) {
       .orderBy(desc(schema.rankTrackers.createdAt));
     return {
       ok: true,
-      data: trackers.map((t) => ({ ...t.tracker, keywordCount: t.keywords, lastRunAt: t.lastRunAt, activeRunId: t.activeRun, estimate: estimateRun(t.tracker, t.keywords) })),
+      data: trackers.map((t) => ({ ...t.tracker, keywordCount: t.keywords.length, lastRunAt: t.lastRunAt, activeRunId: t.activeRun, estimate: estimateRun(t.tracker, t.keywords) })),
     };
   });
 
@@ -91,14 +91,14 @@ export async function rankRoutes(app: FastifyInstance) {
   app.get<{ Params: { trackerId: string } }>("/trackers/:trackerId", async (request) => {
     const user = await requireUser(request);
     const { tracker } = await requireTracker(user.id, request.params.trackerId);
-    const count = await activeKeywordCount(tracker.id);
+    const keywords = await activeKeywords(tracker.id);
     const runs = await dataDb
       .select()
       .from(schema.rankRuns)
       .where(eq(schema.rankRuns.trackerId, tracker.id))
       .orderBy(desc(schema.rankRuns.createdAt))
       .limit(20);
-    return { ok: true, data: { ...tracker, keywordCount: count, estimate: estimateRun(tracker, count), runs } };
+    return { ok: true, data: { ...tracker, keywordCount: keywords.length, estimate: estimateRun(tracker, keywords), runs } };
   });
 
   app.patch<{ Params: { trackerId: string } }>("/trackers/:trackerId", async (request) => {
@@ -196,7 +196,7 @@ export async function rankRoutes(app: FastifyInstance) {
     const { tracker } = await requireTracker(user.id, request.params.trackerId);
     const { maxCostUsd } = parse(z.object({ maxCostUsd: z.number().positive().max(100000).optional() }), request.body ?? {});
     if (maxCostUsd != null) {
-      const estimate = estimateRun(tracker, await activeKeywordCount(tracker.id));
+      const estimate = estimateRun(tracker, await activeKeywords(tracker.id));
       if (estimate.max > maxCostUsd) {
         throw new AppError(400, "cost_ceiling_exceeded", `This check costs $${estimate.max.toFixed(2)}, above the $${maxCostUsd.toFixed(2)} ceiling.`, { estimate });
       }

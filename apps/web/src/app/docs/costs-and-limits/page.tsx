@@ -25,7 +25,7 @@ export default function CostsPage() {
         head={['Kind', 'How it is billed', 'Examples']}
         rows={[
           ['Flat', 'A fixed price per call.', 'Domain overview totals $0.08, Lighthouse $0.05, Maps search $0.07, business profile $0.05'],
-          ['Per results page', '$0.01 for every 10 search results fetched.', 'Google results: top 20 is $0.02, top 100 is $0.10'],
+          ['Per results page', '$0.01 for every 10 search results fetched, or $0.03 when the search uses an operator (below).', 'Google results: top 20 is $0.02, top 100 is $0.10'],
           ['Per row', 'A base price plus a price per 100 rows returned, rounded up to the cent.', 'Keyword ideas: $0.03 + $0.03 per 100 keywords. Backlink lists: $0.05 + $0.01 per 100 rows'],
           ['Per token', 'AI models charge by the length of the question and answer, at least $0.01 per answer. Web search adds roughly a cent or more.', 'AI visibility, Prompt explorer, prompt suggestions'],
         ]}
@@ -41,6 +41,15 @@ export default function CostsPage() {
         timeout or a connection lost mid-call, the request may already have run and been billed, so the error is shown
         and you decide whether to try again. OpenSEO counts such a call toward your monthly limit at the most it is
         likely to have cost. HybridAPI does not bill server errors; those are shown to you as well. Free calls, such as the balance, are retried as usual.
+      </p>
+
+      <h3 id="operator-price">Searches with operators cost three times as much</h3>
+      <p>
+        Since 31 December 2026 HybridAPI charges $0.03 instead of $0.01 for every 10 Google results when the search uses{' '}
+        <code>site:</code>, <code>inurl:</code>, <code>intitle:</code>, <code>intext:</code>, <code>allinurl:</code>,{' '}
+        <code>allintitle:</code> or <code>filetype:</code>. This covers live results, AI Overview checks and tracked
+        keywords. Leaving a site out with <code>-site:</code>, quotes, <code>before:</code> and <code>after:</code> do not
+        raise the price. To see where your site ranks, track the keyword on its own.
       </p>
 
       <h3 id="rank-price">Rank checks: top 20, 50 or 100</h3>

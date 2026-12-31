@@ -46,7 +46,8 @@ export type SerpResult = {
   data?: Record<string, unknown> | null;
 };
 export type SerpData = { query?: string; totalResults?: N; itemTypes?: string[] | null; results?: SerpResult[] | null };
-export type SerpInput = { query: string; depth: number; device: "desktop" | "mobile"; locationCode?: number; language?: string };
+export type SerpInput = { query: string; depth: number; device: "desktop" | "mobile"; time?: SerpTime; sortByDate?: boolean; locationCode?: number; language?: string };
+export type SerpTime = "hour" | "day" | "week" | "month" | "year";
 
 export type SavedKeyword = {
   id: string;

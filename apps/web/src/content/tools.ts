@@ -288,7 +288,7 @@ export const tools: ResearchTool[] = [
       { action: 'Authority metrics, per 10 results shown', price: '$0.20' },
     ],
     total: 'About $0.25 per check for the top 10, $2.14 for the top 100',
-    costNote: 'Live results are cached for an hour. With a city or state, the keyword’s local volume costs $0.15 instead.',
+    costNote: 'Live results are cached for an hour. A search with an operator such as site: costs three times as much for the live results. With a city or state, the keyword’s local volume costs $0.15 instead.',
     faqs: [
       {
         question: 'Why are some positions not organic results?',

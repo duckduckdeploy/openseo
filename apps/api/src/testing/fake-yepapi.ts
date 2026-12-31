@@ -35,18 +35,13 @@ const sites = ["wikipedia.org", "example.com", "acme.com", "globex.io", "initech
 function serp(body: any) {
   const depth = Math.min(100, body.depth ?? 10);
   const h = hash(`${body.query}|${body.device ?? "desktop"}`);
-  const target: string | undefined = body.stop_at_domain;
-  // The tracked domain lands somewhere in the first 25 results for most queries, nowhere for some.
-  const targetRank = target && h % 5 !== 0 ? (h % 25) + 1 : null;
-  const pages = targetRank && targetRank <= depth ? Math.ceil(targetRank / 10) : Math.ceil(depth / 10);
-  const count = target ? pages * 10 : depth;
   const results: any[] = [];
-  for (let i = 1; i <= count; i++) {
-    const domain = i === targetRank ? target : sites[(h + i) % sites.length];
+  for (let i = 1; i <= depth; i++) {
+    const domain = sites[(h + i) % sites.length];
     results.push({ position: i, type: "organic", title: `${body.query} — result ${i}`, url: `https://${domain}/${String(body.query).replace(/\s+/g, "-")}`, description: "Example result.", domain, data: null });
   }
   results.splice(2, 0, { position: 3, type: "peopleAlsoAsk", title: "People also ask", url: "", description: "", domain: "", data: { items: [{ title: `What is ${body.query}?` }] } });
-  return { query: body.query, totalResults: 123456, itemTypes: ["organic", "peopleAlsoAsk"], results, ...(target ? { pagesFetched: pages } : {}) };
+  return { query: body.query, totalResults: 123456, itemTypes: ["organic", "peopleAlsoAsk"], results };
 }
 
 const place = (i: number, lat = 30.2672, lng = -97.7431) => ({
@@ -214,6 +209,8 @@ export async function startFakeYepApi(port = 0): Promise<FakeYepApi> {
     requests.push({ path, body });
     const failure = failures.get(path)?.shift();
     if (failure) return send(failure.status, { ok: false, error: { code: failure.code, message: failure.message ?? failure.code } });
+    // Removed by HybridAPI on 31 December 2026.
+    if ("stop_at_domain" in body) return send(400, { ok: false, error: { code: "VALIDATION_ERROR", message: "stop_at_domain is no longer supported" } });
     if (path === "/v1/serp/google" && !body.query) return send(400, { ok: false, error: { code: "VALIDATION_ERROR", message: "query is required" } });
     try {
       const data = handle(path, body);

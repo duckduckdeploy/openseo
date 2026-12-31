@@ -146,6 +146,7 @@ export default function PricingPage() {
           <ul className="mt-6 space-y-3 text-[0.9375rem] text-muted">
             <li>Prices at the time of writing, set by the data provider, which may change them.</li>
             <li>A rank check costs $0.01 per 10 results it reads: $0.02 for the top 20, up to $0.10 for the top 100, per keyword and device.</li>
+            <li>Google searches with an operator such as <code>site:</code> or <code>inurl:</code> cost three times as much.</li>
             <li>A 5×5 geo-grid runs 25 Maps searches at $0.07 each, which comes to $1.75.</li>
           </ul>
         </div>

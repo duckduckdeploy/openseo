@@ -125,6 +125,25 @@ describe("paid data", () => {
   });
 });
 
+describe("Google searches with operators", () => {
+  it("are estimated, logged and capped at HybridAPI's higher price", async () => {
+    const { userId, api, project } = await readyUser();
+    const lookup = `/projects/${project.id}/lookups/serp`;
+    const body = { query: "site:acme.com pricing", depth: 20, time: "week", sortByDate: true };
+    expect((await api.ok("POST", `${lookup}?dryRun=1`, body)).estimate).toMatchObject({ min: 0.06, max: 0.06 });
+    expect((await api.post(`${lookup}?maxCostUsd=0.05`, body)).body.error?.code).toBe("cost_ceiling_exceeded");
+    expect(await api.ok("POST", lookup, body)).toMatchObject({ costUsd: 0.06 });
+    expect(harness.fake.requests.at(-1)?.body).toMatchObject({ query: body.query, time: "week", sort_by_date: true });
+    await expect.poll(() => monthSpend(userId)).toBeCloseTo(0.06, 5);
+
+    const tracker = await api.ok("POST", `/projects/${project.id}/trackers`, { domain: "acme.com", locationCode: 2840, locationName: "United States", depth: 20, keywords: ["shoes", "site:acme.com shoes"] });
+    expect(await api.ok("GET", `/trackers/${tracker.id}`)).toMatchObject({ keywordCount: 2, estimate: { checks: 2, max: 0.08 } });
+    const listed = await api.ok("GET", `/projects/${project.id}/trackers`);
+    expect(listed[0]).toMatchObject({ keywordCount: 2, estimate: { max: 0.08 } });
+    expect((await api.post(`/trackers/${tracker.id}/runs`, { maxCostUsd: 0.05 })).body.error?.code).toBe("cost_ceiling_exceeded");
+  });
+});
+
 describe("chat price ceiling", () => {
   it("is reserved while a chat runs, so expensive chats made together cannot all pass the limit", async () => {
     const { userId, api } = await readyUser();

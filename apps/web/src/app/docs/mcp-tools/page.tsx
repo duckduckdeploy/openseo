@@ -65,8 +65,8 @@ export default function McpToolsPage() {
         rows={[
           ['keyword_ideas', 'Ideas or related keywords for a seed, with volume, CPC, difficulty, intent and trend.', '$0.03 + $0.03/100 (150: $0.08)'],
           ['keyword_metrics', 'Figures for your own list of up to 700 keywords, or 100 for a city.', '$0.03 + $0.03/100; city $0.15'],
-          ['serp', 'Live Google results and SERP features for a query, from a country, city or point.', '$0.01 per 10 results'],
-          ['serp_features', 'For up to 100 keywords: the SERP features on the first page, the sites each AI Overview cites, and which features your domain owns.', '$0.01 per keyword'],
+          ['serp', 'Live Google results and SERP features for a query, from a country, city or point, with time and newest-first filters.', '$0.01 per 10 results; $0.03 with an operator such as site:'],
+          ['serp_features', 'For up to 100 keywords: the SERP features on the first page, the sites each AI Overview cites, and which features your domain owns.', '$0.01 per keyword; $0.03 with an operator'],
           ['autocomplete', 'Google autocomplete suggestions.', '$0.01'],
           ['keyword_difficulty', 'Keyword difficulty for up to 1,000 keywords at once.', '$0.03 + $0.03/100'],
           ['keyword_trends', 'Google Trends interest for up to 5 keywords.', '$0.02'],

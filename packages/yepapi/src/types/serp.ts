@@ -18,8 +18,12 @@ export interface GoogleSerpParams extends SerpParams {
   location_name?: string;
   /** Not combinable with `location_code` or `location_name`. */
   coordinates?: { latitude: number; longitude: number };
-  /** Stop fetching pages once this domain (or a subdomain) appears; billed per page fetched. */
-  stop_at_domain?: string;
+  /** Only results from the past hour, day, week, month or year. */
+  time?: 'hour' | 'day' | 'week' | 'month' | 'year';
+  /** Newest results first. */
+  sort_by_date?: boolean;
+  /** Other Google URL parameters, e.g. `"safe=active"`. `q`, `num`, `start`, `lr`, `cr` and `as_*` are refused. */
+  search_param?: string;
 }
 
 export type GoogleAutocompleteParams = SerpParams;
@@ -160,6 +164,4 @@ export interface GoogleSerpData {
   totalResults: number;
   itemTypes: string[];
   results: GoogleSerpResult[];
-  /** Present when `stop_at_domain` was sent; the call is billed $0.01 x pagesFetched. */
-  pagesFetched?: number;
 }
