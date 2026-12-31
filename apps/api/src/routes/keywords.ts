@@ -13,7 +13,7 @@ const metrics = {
   competition: z.number().nullable().optional(),
   difficulty: z.number().int().nullable().optional(),
   intent: z.string().max(40).nullable().optional(),
-  trend: z.array(z.object({ month: z.string(), volume: z.number() })).nullable().optional(),
+  trend: z.array(z.object({ month: z.string().max(20), volume: z.number() })).max(120).nullable().optional(),
 };
 
 const saveInput = z.object({

@@ -10,7 +10,7 @@ export type AiBot = { token: string; owner: string; purpose: "search" | "user" |
 export type Summary = {
   finalStartUrl?: string;
   durationMs?: number;
-  stoppedReason?: "completed" | "max_pages" | "rate_limited" | "time_limit" | "aborted";
+  stoppedReason?: "completed" | "max_pages" | "rate_limited" | "time_limit" | "size_limit" | "aborted";
   truncated?: boolean;
   pagesTotal?: number;
   pagesCrawled?: number;
@@ -181,6 +181,7 @@ export const STOP_REASON: Record<string, string> = {
   max_pages: "Stopped at the page limit",
   rate_limited: "Stopped because the site kept answering 429 (too many requests)",
   time_limit: "Stopped at the time limit",
+  size_limit: "Stopped because the site's pages hold too much data for one audit",
   aborted: "Cancelled before it finished",
 };
 

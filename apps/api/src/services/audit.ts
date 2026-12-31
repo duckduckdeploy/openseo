@@ -5,6 +5,7 @@ import { isYepApiError } from "@openseo/yepapi";
 import type { YepApi } from "@openseo/yepapi";
 import { and, desc, eq, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
 import { dataDb, schema } from "../db";
+import { AUDIT_SLOTS } from "./audit-slots";
 import { track } from "../lib/analytics";
 import type { AuditLinkKind, AuditOptions, AuditTrigger, RenderMode } from "../db/data-schema";
 import { AppError, notFound, runInProgress } from "../lib/errors";
@@ -222,6 +223,15 @@ const HEARTBEAT_MS = 30_000;
  * Runs a queued audit: crawls, compares with the previous audit and stores everything in one
  * transaction. `overrides` reach the crawler unchanged; tests use them to crawl a local site.
  */
+/** Whether a queued audit should wait because its user already has all the audits running that one user may. */
+export async function waitsForOthers(auditId: string): Promise<boolean> {
+  const running = dataDb
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.audits)
+    .where(and(eq(schema.audits.status, "running"), sql`${schema.audits.userId} = (select user_id from audits where id = ${auditId})`));
+  return ((await running)[0]?.n ?? 0) >= AUDIT_SLOTS - 1;
+}
+
 export async function processAudit(auditId: string, overrides: Partial<CrawlOptions> = {}) {
   const [audit] = await dataDb.select().from(schema.audits).where(eq(schema.audits.id, auditId)).limit(1);
   if (!audit || audit.status !== "queued") return;

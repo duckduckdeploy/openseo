@@ -5,8 +5,16 @@ import { z } from "zod";
 import { dataDb, schema } from "../db";
 import { requireProject, requireUser } from "../lib/context";
 import { toDomain } from "../lib/domain";
-import { parse } from "../lib/errors";
+import { AppError, parse } from "../lib/errors";
 import { locationInfo } from "../lib/locations";
+
+/** Projects one account may have, and what the notes of one may hold: a list of them is read at once. */
+const MAX_PROJECTS = 200;
+const MAX_CONTEXT_CHARS = 64_000;
+
+const contextInput = z
+  .record(z.string(), z.unknown())
+  .refine((value) => JSON.stringify(value).length <= MAX_CONTEXT_CHARS, `Project notes can be at most ${MAX_CONTEXT_CHARS.toLocaleString("en-US")} characters in all.`);
 
 const projectInput = z.object({
   name: z.string().trim().min(1).max(120),
@@ -41,6 +49,8 @@ export async function projectRoutes(app: FastifyInstance) {
   app.post("/projects", async (request, reply) => {
     const user = await requireUser(request);
     const input = parse(projectInput, request.body);
+    if ((await dataDb.$count(schema.projects, eq(schema.projects.userId, user.id))) >= MAX_PROJECTS)
+      throw new AppError(400, "project_limit", `An account can have up to ${MAX_PROJECTS} projects. Delete one you no longer need.`);
     const market = { ...input, ...(await marketFields(input)) };
     const [project] = await dataDb
       .insert(schema.projects)
@@ -58,7 +68,7 @@ export async function projectRoutes(app: FastifyInstance) {
     const user = await requireUser(request);
     const project = await requireProject(user.id, request.params.projectId);
     const input = parse(
-      projectInput.partial().extend({ context: z.record(z.string(), z.unknown()).optional() }),
+      projectInput.partial().extend({ context: contextInput.optional() }),
       request.body,
     );
     // Re-derived whenever a code arrives without a country, which also repairs a stored country that is wrong.

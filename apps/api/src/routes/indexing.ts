@@ -20,6 +20,7 @@ import {
   updateIndexingSettings,
   verifyIndexNow,
   type PageFilter,
+  SYNC_CLAIM_MS,
 } from "../services/indexing";
 
 type P = { Params: { projectId: string } };
@@ -86,8 +87,11 @@ export async function indexingRoutes(app: FastifyInstance) {
     const user = await requireUser(request);
     const project = await requireProject(user.id, request.params.projectId);
     if (!project.domain) throw new AppError(400, "bad_request", "Add the project's website first, in project settings");
-    await indexingSettings(project);
-    await dataDb.update(schema.indexingSettings).set({ nextSyncAt: new Date(Date.now() + 2 * 3_600_000) }).where(eq(schema.indexingSettings.projectId, project.id));
+    const { nextSyncAt } = await indexingSettings(project);
+    // A sync asked for or started in the last ten minutes, and not finished: it claims the next two hours.
+    const claimedFor = nextSyncAt ? nextSyncAt.getTime() - Date.now() : 0;
+    if (claimedFor > SYNC_CLAIM_MS - 10 * 60_000 && claimedFor <= SYNC_CLAIM_MS) return { ok: true, data: { queued: true } };
+    await dataDb.update(schema.indexingSettings).set({ nextSyncAt: new Date(Date.now() + SYNC_CLAIM_MS) }).where(eq(schema.indexingSettings.projectId, project.id));
     await queued("indexing.sync", project.id);
     return { ok: true, data: { queued: true } };
   });

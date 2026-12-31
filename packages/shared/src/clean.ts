@@ -39,15 +39,23 @@ function unwrap(value: string): string {
 }
 
 /**
+ * The text without the given characters at its end. A loop, because a pattern like /[,.]+$/ takes time
+ * with the square of a long run of them, and one request could then stop the server.
+ */
+function trimEndOf(value: string, chars: string): string {
+  let end = value.length;
+  while (end > 0 && chars.includes(value[end - 1] as string)) end--;
+  return value.slice(0, end);
+}
+
+/**
  * A keyword for keyword data (volume, ideas, difficulty, tracking): cleaned text without list
  * bullets, wrapping quotes or brackets, emoji or trailing punctuation, in lower case. Keyword
  * data is case-insensitive, and lower case lets "SEO Tools" and "seo tools" count as one.
  */
 export function cleanKeyword(value: string): string {
-  const text = unwrap(cleanText(value).replace(LIST_MARKER, ""))
-    .replace(/\p{Extended_Pictographic}/gu, " ")
-    .replace(/[\s,;:.!?]+$/u, "")
-    .replace(/^[\s,;:.!?]+/u, "");
+  // cleanText has turned every kind of white space into a plain space.
+  const text = trimEndOf(unwrap(cleanText(value).replace(LIST_MARKER, "")).replace(/\p{Extended_Pictographic}/gu, " "), " ,;:.!?").replace(/^[\s,;:.!?]+/u, "");
   return cleanText(text).toLowerCase();
 }
 
@@ -96,7 +104,7 @@ const hostPart = (value: string) => value.split(/[/?#\\]/)[0] ?? "";
 
 /** Host of "user@host:port" in lower case, IDN as punycode, no trailing dot; null when not a public hostname. */
 function toHostname(raw: string, { keepWww }: { keepWww: boolean }): string | null {
-  let host = raw.replace(/^.*@/, "").replace(/:\d*$/, "").replace(/\.+$/, "").toLowerCase();
+  let host = trimEndOf(raw.replace(/^.*@/, "").replace(/:\d*$/, ""), ".").toLowerCase();
   if (!host || /\s/.test(host)) return null;
   try {
     host = new URL(`http://${host}`).hostname;
@@ -108,7 +116,7 @@ function toHostname(raw: string, { keepWww }: { keepWww: boolean }): string | nu
 }
 
 function stripWrapping(value: string): string {
-  return unwrap(cleanText(value).replace(LIST_MARKER, "")).replace(/[,;.!?]+$/, "");
+  return trimEndOf(unwrap(cleanText(value).replace(LIST_MARKER, "")), ",;.!?");
 }
 
 /** Removes a scheme or "site:" in front, keeping whether it was plain http. */
@@ -161,11 +169,15 @@ export function cleanTarget(value: string): string | null {
 
 // ── Zod schemas: clean first, then validate the result ──────────────────────
 
+/** Characters one value may have before it is cleaned. */
+const RAW_MAX = 10_000;
+const rawText = () => z.string().max(RAW_MAX, "That is too long.");
+
 const DOMAIN_HINT = "Enter a domain like example.com";
 const URL_HINT = "Enter a full web address like https://example.com/page";
 
 function cleaned(clean: (value: string) => string | null, message: string, max: number) {
-  return z.string().transform((value, ctx) => {
+  return rawText().transform((value, ctx) => {
     const result = clean(value);
     if (!result) {
       ctx.addIssue({ code: "custom", message: value.trim() ? `"${cleanText(value).slice(0, 80)}" is not valid. ${message}.` : `${message}.` });
@@ -188,15 +200,13 @@ export const zTarget = (max = 2000) => cleaned(cleanTarget, `${DOMAIN_HINT}, or 
 
 /** One keyword for keyword data. */
 export const zKeyword = (max = 200) =>
-  z
-    .string()
+  rawText()
     .transform(cleanKeyword)
     .pipe(z.string().min(1, "Enter a keyword.").max(max, `Keywords can be at most ${max} characters.`));
 
 /** One Google search query (case, quotes and operators kept). */
 export const zQuery = (max = 300) =>
-  z
-    .string()
+  rawText()
     .transform(cleanQuery)
     .pipe(z.string().min(1, "Enter a search query.").max(max, `Queries can be at most ${max} characters.`));
 

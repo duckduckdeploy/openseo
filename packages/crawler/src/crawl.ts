@@ -39,6 +39,8 @@ import type { NormalizeOptions } from './url';
 export const DEFAULT_USER_AGENT = 'OpenSEOBot/0.1';
 
 const MAX_ROBOTS_BLOCKED_ROWS = 1000;
+/** What the pages of one crawl may add up to in memory, in characters. An ordinary page is about 10,000 to 30,000. */
+const MAX_KEPT_CHARS = 250_000_000;
 const MAX_FRONTIER = 200_000;
 /** Links to other sites checked at once; each site still has its own throttle. */
 const EXTERNAL_CONCURRENCY = 8;
@@ -288,7 +290,9 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
     }
     return timeLimitHit;
   };
-  const stopped = (): boolean => rateLimitStopped || signal?.aborted === true || timeUp();
+  let keptChars = 0;
+  const maxKeptChars = options.maxKeptChars ?? MAX_KEPT_CHARS;
+  const stopped = (): boolean => rateLimitStopped || keptChars >= maxKeptChars || signal?.aborted === true || timeUp();
   /** Stores an entry, keeping the running count of pending entries in step. */
   const setEntry = (entry: FrontierEntry): void => {
     if (entries.get(entry.url)?.state === 'pending') pending--;
@@ -413,6 +417,7 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
     page.indexable = verdict.indexable;
     page.indexabilityReason = verdict.reason;
     pages.push(page);
+    keptChars += JSON.stringify(page).length;
     if (hooks.onPage) {
       try {
         await hooks.onPage(page, { pagesProcessed: attempted, maxPages, queued: pending, discovered: entries.size });
@@ -792,7 +797,9 @@ export async function crawlSite(options: CrawlOptions, hooks: CrawlHooks = {}): 
       : pending > 0
         ? timeLimitHit
           ? 'time_limit'
-          : 'max_pages'
+          : keptChars >= maxKeptChars
+            ? 'size_limit'
+            : 'max_pages'
         : 'completed';
   const truncated = pending > 0 || stoppedReason === 'aborted';
 

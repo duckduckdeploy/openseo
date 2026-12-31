@@ -75,7 +75,7 @@ export function ResetPasswordForm() {
       <h1 className="font-display text-lg font-semibold">Choose a new password</h1>
       {reset.isSuccess ? (
         <p role="status" className="text-sm text-muted">
-          Your password is changed and you are signed out everywhere.{" "}
+          Your password is changed. You are signed out everywhere, and your API keys and connected apps no longer work.{" "}
           <Link href="/sign-in" className={link}>
             Sign in
           </Link>

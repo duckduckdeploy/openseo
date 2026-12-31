@@ -1,14 +1,19 @@
 import { buildApp } from "./app";
 import { dataPool, pool } from "./db";
 import { env } from "./env";
-import { startWorker, stopWorker } from "./jobs/queue";
+import { type CrawlProcess, startCrawlProcess } from "./jobs/crawl-process";
+import { OTHER_JOBS, startWorker, stopWorker } from "./jobs/queue";
 import { flushAnalytics } from "./lib/analytics";
 import { ensurePublicToolsAccount } from "./services/public-tools";
 
 const app = await buildApp();
 await ensurePublicToolsAccount();
 
-if (env.RUN_WORKER === "true") await startWorker(app.log);
+let crawls: CrawlProcess | undefined;
+if (env.RUN_WORKER === "true") {
+  await startWorker(app.log, OTHER_JOBS);
+  crawls = startCrawlProcess(app.log);
+}
 
 await app.listen({ port: env.API_PORT, host: "0.0.0.0" });
 
@@ -17,7 +22,7 @@ async function shutdown() {
   if (closing) return;
   closing = true;
   await app.close();
-  await stopWorker();
+  await Promise.all([stopWorker(), crawls?.stop()]);
   await flushAnalytics();
   await Promise.all([pool.end(), dataPool.end()]);
   process.exit(0);

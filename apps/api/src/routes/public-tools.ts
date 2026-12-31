@@ -10,7 +10,7 @@ export function visitorOf(request: FastifyRequest) {
 
 /** Free tools for the public website (services/public-tools.ts). No account, no cookies. */
 export async function publicToolRoutes(app: FastifyInstance) {
-  app.post<{ Params: { tool: string } }>("/public/tools/:tool", async (request) => {
+  app.post<{ Params: { tool: string } }>("/public/tools/:tool", { bodyLimit: 16 * 1024 }, async (request) => {
     const result = await runPublicTool(request.params.tool, request.body, visitorOf(request));
     return { ok: true, data: result.data, cached: result.cached, remaining: result.remaining };
   });

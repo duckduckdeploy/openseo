@@ -214,8 +214,8 @@ export default function SelfHostingPage() {
       <h3 id="password">A forgotten password</h3>
       <p>
         With <code>SMTP_URL</code> and <code>EMAIL_FROM</code> set, <strong>Forgot your password?</strong> on the sign-in
-        page emails a link. Without email, run this on the server; it prints a new password and signs the account out
-        everywhere:
+        page emails a link. Without email, run this on the server; it prints a new password. Either way the
+        account is signed out everywhere, and its API keys and connected apps stop working:
       </p>
       <CodeBlock label="Terminal" code="docker compose exec api node_modules/.bin/tsx scripts/reset-password.ts YOUR_EMAIL" />
 

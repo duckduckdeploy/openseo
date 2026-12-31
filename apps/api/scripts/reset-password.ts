@@ -1,5 +1,5 @@
 /**
- * Gives an account a new random password and signs it out everywhere, for installs without email.
+ * Gives an account a new random password, signs it out everywhere and ends its API keys and connected apps, for installs without email.
  * Run it on the server:
  *
  *   docker compose exec api node_modules/.bin/tsx scripts/reset-password.ts you@example.com

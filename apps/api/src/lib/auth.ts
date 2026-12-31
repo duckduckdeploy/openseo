@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
-import { ne } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { db, schema } from "../db";
 import { env } from "../env";
 import { identify, track } from "./analytics";
@@ -15,6 +15,18 @@ export async function signUpsOpen(): Promise<boolean> {
   if (env.ALLOW_SIGN_UPS === "true") return true;
   const [someone] = await db.select({ id: schema.user.id }).from(schema.user).where(ne(schema.user.id, PUBLIC_USER_ID)).limit(1);
   return !someone;
+}
+
+/**
+ * Ends what a reset password would not: API keys and connected apps. Whoever had the old password, or
+ * signed up with someone else's address first, could have made some.
+ */
+async function endApiAccess(userId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.apiKeys).where(eq(schema.apiKeys.userId, userId));
+    await tx.delete(schema.oauthCodes).where(eq(schema.oauthCodes.userId, userId));
+    await tx.update(schema.oauthTokens).set({ revokedAt: new Date() }).where(and(eq(schema.oauthTokens.userId, userId), isNull(schema.oauthTokens.revokedAt)));
+  });
 }
 
 // The app proxies /api/* to this server, so auth cookies are first-party to APP_URL.
@@ -36,6 +48,7 @@ export const auth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     revokeSessionsOnPasswordReset: true,
+    onPasswordReset: async ({ user }: { user: { id: string } }) => endApiAccess(user.id),
     ...(canSendMail
       ? {
           sendResetPassword: async ({ user, token }: { user: { email: string }; token: string }) => {
@@ -76,12 +89,13 @@ export const auth = betterAuth({
   ...(env.CLIENT_IP_HEADER ? { advanced: { ipAddress: { ipAddressHeaders: [env.CLIENT_IP_HEADER.toLowerCase()] } } } : {}),
 });
 
-/** Sets an account's password and signs it out everywhere. False when no account has the address. */
+/** Sets an account's password, signs it out everywhere and ends its API keys and connected apps. False when no account has the address. */
 export async function setPassword(email: string, password: string): Promise<boolean> {
   const context = await auth.$context;
   const found = await context.internalAdapter.findUserByEmail(email.toLowerCase());
   if (!found) return false;
   await context.internalAdapter.updatePassword(found.user.id, await context.password.hash(password));
   await context.internalAdapter.deleteUserSessions(found.user.id);
+  await endApiAccess(found.user.id);
   return true;
 }

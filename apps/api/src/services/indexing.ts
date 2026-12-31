@@ -24,6 +24,9 @@ import { AppError, badRequest } from "../lib/errors";
 import { canWriteGsc, DAY_MS, googleCall, gscFor, isoDate } from "./google";
 import { gscPages } from "./gsc-sync";
 
+/** How long a claimed sync waits before it can be claimed again, in case its job never ran. */
+export const SYNC_CLAIM_MS = 2 * 3_600_000;
+
 type Project = typeof schema.projects.$inferSelect;
 type Settings = typeof schema.indexingSettings.$inferSelect;
 type PageRow = typeof schema.sitePages.$inferSelect;
