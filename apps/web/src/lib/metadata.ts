@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SITE_NAME } from './site';
+import { SITE_NAME, X_URL } from './site';
 
 interface PageMetaInput {
   title: string;
@@ -11,6 +11,8 @@ interface PageMetaInput {
   noIndex?: boolean;
   /** A glossary slug whose illustration goes on the social image. */
   ogIllustration?: string;
+  /** Set on pages with an author: marks them as articles. Dates are ISO. */
+  article?: { author: string; published: string; updated: string };
   /** Text for the social image when the title tag is not the best headline. */
   ogTitle?: string;
 }
@@ -40,7 +42,7 @@ export function ogImageUrl(title: string, path: string, illustration?: string): 
 }
 
 /** Per-page metadata: title, description, canonical, Open Graph and Twitter tags. */
-export function pageMeta({ title, description, path, absoluteTitle, noIndex, ogIllustration, ogTitle }: PageMetaInput): Metadata {
+export function pageMeta({ title, description, path, absoluteTitle, noIndex, ogIllustration, ogTitle, article }: PageMetaInput): Metadata {
   const socialTitle = absoluteTitle ? title : `${title} · ${SITE_NAME}`;
   const images = [{ url: ogImageUrl(ogTitle ?? title, path, ogIllustration), width: 1200, height: 630, alt: ogTitle ?? title }];
 
@@ -50,8 +52,9 @@ export function pageMeta({ title, description, path, absoluteTitle, noIndex, ogI
     // English only for now: each page is its own en and x-default alternate. Translations add languages here.
     alternates: { canonical: path, languages: { en: path, 'x-default': path } },
     robots: noIndex ? { index: false, follow: true } : undefined,
+    authors: article ? [{ name: article.author }] : undefined,
     openGraph: {
-      type: 'website',
+      ...(article ? { type: 'article' as const, authors: [article.author], publishedTime: article.published, modifiedTime: article.updated } : { type: 'website' as const }),
       siteName: SITE_NAME,
       locale: 'en',
       title: socialTitle,
@@ -61,6 +64,7 @@ export function pageMeta({ title, description, path, absoluteTitle, noIndex, ogI
     },
     twitter: {
       card: 'summary_large_image',
+      site: X_URL.replace('https://x.com/', '@'),
       title: socialTitle,
       description,
       images: images.map((image) => image.url),

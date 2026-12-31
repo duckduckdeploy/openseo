@@ -5,7 +5,7 @@ import { CtaBand } from '@/components/cta-band';
 import { FaqList } from '@/components/faq';
 import { JsonLd } from '@/components/json-ld';
 import { SectionHeader } from '@/components/section';
-import { CHECKED, pickByJob, seoMcpFaqs, seoMcpServers } from '@/content/seo-mcp-servers';
+import { CHECKED, YEAR, pickByJob, seoMcpFaqs, seoMcpServers } from '@/content/seo-mcp-servers';
 import { pageMeta } from '@/lib/metadata';
 import { breadcrumbList, faqPage } from '@/lib/schema';
 import { SITE_URL } from '@/lib/site';
@@ -13,7 +13,7 @@ import { SITE_URL } from '@/lib/site';
 const path = '/best-seo-mcp-servers';
 
 export const metadata = pageMeta({
-  title: 'Best SEO MCP Servers (2026): 11 Compared',
+  title: `Best SEO MCP Servers (${YEAR}): ${seoMcpServers.length} Compared`,
   description: 'The best SEO MCP servers for Claude, ChatGPT and Cursor compared: what each covers, licence, hosting and the cheapest way to use it, checked on each vendor’s site.',
   path,
   absoluteTitle: true,
@@ -36,7 +36,7 @@ export default function BestSeoMcpServersPage() {
             breadcrumbList([{ name: 'Best SEO MCP servers', path }]),
             {
               '@type': 'ItemList',
-              name: 'Best SEO MCP servers',
+              name: `Best SEO MCP servers ${YEAR}`,
               itemListElement: seoMcpServers.map((server, index) => ({ '@type': 'ListItem', position: index + 1, name: server.name, url: absolute(server.url) })),
             },
           ],
@@ -46,8 +46,8 @@ export default function BestSeoMcpServersPage() {
         <header className="relative overflow-hidden border-b border-line">
           <div className="bg-glow pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="container-page relative py-20 text-center md:py-28">
-            <p className="eyebrow">Roundup · checked {CHECKED}</p>
-            <h1 className="text-display mx-auto mt-5 max-w-4xl text-balance">Best SEO MCP servers</h1>
+            <h1 className="text-display mx-auto max-w-4xl text-balance">Best SEO MCP servers {YEAR}</h1>
+            <p className="mt-5 text-lg font-semibold text-orange-text">Checked {CHECKED}</p>
             <p className="mx-auto mt-7 max-w-3xl text-xl leading-relaxed text-pretty text-muted">
               The SEO MCP servers worth connecting to Claude, ChatGPT or Cursor: what data each gives your agent, its licence,
               how it runs and the cheapest way to use it, checked on each vendor&apos;s own site. OpenSEO is ours, and it is on

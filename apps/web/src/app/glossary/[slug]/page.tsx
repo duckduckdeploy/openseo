@@ -4,18 +4,24 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react';
+import { AuthorBox, Byline } from '@/components/author';
 import { CodeBlock } from '@/components/code-block';
 import { CtaBand } from '@/components/cta-band';
 import { FaqList } from '@/components/faq';
+import { GlossaryCta } from '@/components/glossary-cta';
 import { HatBadge } from '@/components/hat-badge';
 import { JsonLd } from '@/components/json-ld';
 import { RelatedTerms } from '@/components/related-terms';
 import { plainText, RichText } from '@/components/rich-text';
 import { categoryName, getTerm, glossary, glossaryCategories, hatLabels, nameInSentence, shortName, titleCaseName, whatIs, whyHeading } from '@/content/glossary';
 import { glossaryImages } from '@/content/glossary/images';
+import { publishedOn, updatedOn } from '@/content/glossary/dates';
+import { sourcesOf } from '@/content/glossary/sources';
 import { glossaryTitles } from '@/content/glossary/titles';
+import { glossaryTool } from '@/content/glossary/tool';
+import { osamaKhan } from '@/content/authors';
 import { pageMeta } from '@/lib/metadata';
-import { breadcrumbList, faqPage } from '@/lib/schema';
+import { breadcrumbList, faqPage, organization, person } from '@/lib/schema';
 import { NEWS_URL, SITE_URL } from '@/lib/site';
 
 interface TermPageProps {
@@ -41,6 +47,7 @@ export async function generateMetadata({ params }: TermPageProps): Promise<Metad
     description: plainText(term.short),
     path: `/glossary/${term.slug}`,
     ogTitle: whatIs(term),
+    article: { author: osamaKhan.name, published: publishedOn(slug), updated: updatedOn(slug) },
     ogIllustration: glossaryImages[term.slug] ? term.slug : undefined,
   });
 }
@@ -65,6 +72,11 @@ export default async function GlossaryTermPage({ params }: TermPageProps) {
   const previous = glossary[index - 1];
   const next = glossary[index + 1];
   const image = glossaryImages[term.slug];
+  const sources = sourcesOf(term.slug);
+  const published = publishedOn(term.slug);
+  const updated = updatedOn(term.slug);
+  const url = `${SITE_URL}/glossary/${term.slug}`;
+  const imageData = image ? { image: { '@type': 'ImageObject', url: `${SITE_URL}${image.src}`, width: image.width, height: image.height, caption: image.alt } } : {};
 
   return (
     <>
@@ -73,12 +85,28 @@ export default async function GlossaryTermPage({ params }: TermPageProps) {
           '@context': 'https://schema.org',
           '@graph': [
             {
+              '@type': 'Article',
+              '@id': `${url}#article`,
+              headline: whatIs(term),
+              description: plainText(term.short),
+              ...imageData,
+              author: person(osamaKhan),
+              publisher: organization,
+              datePublished: published,
+              dateModified: updated,
+              inLanguage: 'en',
+              mainEntityOfPage: url,
+              about: { '@id': `${url}#term` },
+              citation: sources.map((source) => ({ '@type': 'CreativeWork', name: source.title, publisher: { '@type': 'Organization', name: source.publisher }, url: source.url })),
+            },
+            {
               '@type': 'DefinedTerm',
+              '@id': `${url}#term`,
               name: term.term,
               alternateName: term.aka,
               description: plainText(term.definition[0] ?? term.short),
-              url: `${SITE_URL}/glossary/${term.slug}`,
-              ...(image ? { image: { '@type': 'ImageObject', url: `${SITE_URL}${image.src}`, width: image.width, height: image.height, caption: image.alt } } : {}),
+              url,
+              ...imageData,
               inDefinedTermSet: { '@type': 'DefinedTermSet', name: 'OpenSEO SEO glossary', url: `${SITE_URL}/glossary` },
             },
             ...(term.faqs?.length ? [faqPage(term.faqs)] : []),
@@ -112,6 +140,7 @@ export default async function GlossaryTermPage({ params }: TermPageProps) {
               {term.aka?.length ? <span>Also called {term.aka.join(', ')}</span> : null}
             </div>
           ) : null}
+          <Byline author={osamaKhan} published={published} updated={updated} />
 
           {term.hat ? (
             <p className={`mt-8 flex items-start gap-3 rounded-md border px-4 py-3 text-[0.9375rem] ${term.hat === 'black' ? 'border-ink bg-sunken text-ink' : 'border-line bg-surface text-ink'}`}>
@@ -205,22 +234,7 @@ export default async function GlossaryTermPage({ params }: TermPageProps) {
             ) : null}
           </div>
 
-          {term.openseo ? (
-            <aside aria-labelledby="openseo-title" className="mt-14 rounded-lg border border-accent-line bg-accent-soft p-7">
-              <h2 id="openseo-title" className="text-heading">
-                {name} in OpenSEO
-              </h2>
-              <p className="mt-3 leading-relaxed text-muted">
-                <RichText text={term.openseo.body} />
-              </p>
-              <p className="mt-5">
-                <Link href={term.openseo.href} className={textLink}>
-                  {term.openseo.label}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </p>
-            </aside>
-          ) : null}
+          <GlossaryCta tool={glossaryTool(term)} />
 
           {NEWS_TERMS.has(term.slug) ? (
             <p className="mt-8 rounded-lg border border-line bg-surface p-5 text-[0.9375rem] text-muted">
@@ -243,6 +257,24 @@ export default async function GlossaryTermPage({ params }: TermPageProps) {
               </div>
             </section>
           ) : null}
+
+          <section aria-labelledby="sources-title" className="mt-16">
+            <h2 id="sources-title" className="text-title">
+              Sources and further reading
+            </h2>
+            <ul className="mt-6 divide-y divide-line border-y border-line">
+              {sources.map((source) => (
+                <li key={source.url} className="flex flex-col gap-0.5 py-3.5">
+                  <a href={source.url} rel="noopener" className="font-medium text-accent-text underline decoration-accent-line underline-offset-4 hover:decoration-accent">
+                    {source.title}
+                  </a>
+                  <span className="text-sm text-muted">{source.publisher}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <AuthorBox author={osamaKhan} />
 
           <div className="mt-16">
             <RelatedTerms slugs={term.related} align="left" />

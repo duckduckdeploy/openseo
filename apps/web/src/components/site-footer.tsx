@@ -3,7 +3,7 @@ import { comparisons } from '@/content/compare';
 import { docPages, docsIn } from '@/content/docs';
 import { features } from '@/content/features';
 import { tools } from '@/content/tools';
-import { GITHUB_URL, NEWS_URL, SIGN_IN_URL, SIGN_UP_URL } from '@/lib/site';
+import { GITHUB_URL, NEWS_URL, SIGN_IN_URL, SIGN_UP_URL, SITE_NAME, SOCIAL_LINKS } from '@/lib/site';
 import { BrandIcon } from './brand-icon';
 import { Logo } from './logo';
 import { ThemeSwitcher } from './theme-switcher';
@@ -27,6 +27,20 @@ export function SiteFooter() {
             <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
             Released, with active updates
           </p>
+          <ul className="mt-6 flex gap-2.5">
+            {SOCIAL_LINKS.map((link) => (
+              <li key={link.label}>
+                <a
+                  href={link.url}
+                  rel="noopener me"
+                  aria-label={`${SITE_NAME} on ${link.label}`}
+                  className="inline-flex size-11 items-center justify-center rounded-md border border-line text-muted transition-colors duration-150 hover:border-ink/40 hover:text-ink"
+                >
+                  <BrandIcon brand={link.brand} className="size-[1.125rem]" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <nav aria-label="SEO tools and features">

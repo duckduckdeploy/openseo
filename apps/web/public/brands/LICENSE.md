@@ -2,7 +2,8 @@ Logos used on this site to name the tools, services and AI assistants OpenSEO wo
 is a trademark of its owner; OpenSEO is not affiliated with or endorsed by them.
 
 From Simple Icons (https://simpleicons.org, simple-icons 16.35.0), released under CC0 1.0:
-github, docker, postgresql, googlesearchconsole, googleanalytics, mcp (Model Context Protocol).
+github, docker, postgresql, googlesearchconsole, googleanalytics, mcp (Model Context Protocol),
+x, instagram, youtube (from simple-icons 15).
 
 From Lobe Icons (https://github.com/lobehub/lobe-icons, @lobehub/icons-static-svg 1.95.1), MIT:
 chatgpt, claude, claudecode, codex, cursor, geminicli, opencode, windsurf, gemini, perplexity,
