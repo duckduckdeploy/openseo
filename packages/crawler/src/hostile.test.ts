@@ -50,6 +50,19 @@ describe('pages made to stop the crawler', () => {
       expect(limitNesting(html)).toBe(html);
   });
 
+  it('reads broken characters, deep nesting and nested links without failing', () => {
+    expect(extractPage('<h1>a\uDC00\uDC00b</h1><a href="/x">x</a>', context).internalLinks.length).toBe(1);
+    const deep = '<b>'.repeat(20_000) + '<a href="/x">x</a>';
+    expect(timed(() => expect(extractPage(deep, context).internalLinks[0]?.anchor).toBe('x'))).toBeLessThan(3_000);
+    const nested = `<svg>${'<a href="/x">'.repeat(990)}${'<g></g>t '.repeat(200_000)}`;
+    expect(timed(() => extractPage(limitNesting(nested), context))).toBeLessThan(6_000);
+  }, 20_000);
+
+  it('reads links inside templates and takes an image name when a link has no text', () => {
+    const page = extractPage('<template><a href="/t">in a template</a></template><a href="/i"><img src="/p.png" alt="Logo"></a>', context);
+    expect(page.internalLinks.map((link) => link.anchor)).toEqual(['in a template', 'Logo']);
+  });
+
   it('leaves out links with endless addresses', () => {
     const page = extractPage(`<a href="/ok">a</a><a href="/${'x'.repeat(3_000)}">b</a><a href="/${'/'.repeat(1_900)}x">c</a>`, context);
     expect(page.internalLinks.length).toBe(2);
