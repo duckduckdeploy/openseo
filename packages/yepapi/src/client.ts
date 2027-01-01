@@ -151,6 +151,12 @@ export interface YepApi {
   };
 }
 
+function withoutTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
 export function createYepApi(options: YepApiOptions): YepApi {
   if (typeof options.apiKey !== 'string' || options.apiKey.trim() === '') {
     throw new TypeError('createYepApi: apiKey is required');
@@ -162,7 +168,7 @@ export function createYepApi(options: YepApiOptions): YepApi {
 
   const cfg: TransportConfig = {
     apiKey: options.apiKey.trim(),
-    baseUrl: (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, ''),
+    baseUrl: withoutTrailingSlashes(options.baseUrl ?? DEFAULT_BASE_URL),
     fetch: fetchImpl,
     timeoutMs: options.timeoutMs ?? 60_000,
     maxRetries: options.maxRetries ?? 2,

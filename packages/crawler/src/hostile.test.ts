@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hasDirective } from './analyse';
 import { extractPage } from './extract';
 import { looksLikeChallenge } from './fetch';
 import { crawlSite } from './crawl';
@@ -67,6 +68,11 @@ describe('pages made to stop the crawler', () => {
     const page = extractPage(`<a href="/ok">a</a><a href="/${'x'.repeat(3_000)}">b</a><a href="/${'/'.repeat(1_900)}x">c</a>`, context);
     expect(page.internalLinks.length).toBe(2);
   });
+});
+
+it('reads long robots rules in one pass', () => {
+  for (const unit of [' ', '\n', ':', 'a ', 'a:']) expect(timed(() => hasDirective(`a${unit.repeat(200_000)}x\n`, 'noindex')), unit).toBeLessThan(500);
+  expect([hasDirective('googlebot : noindex', 'noindex'), hasDirective('otherbot: noindex', 'noindex'), hasDirective('max-snippet: 1, none', 'noindex')]).toEqual([true, false, true]);
 });
 
 describe('robots.txt', () => {

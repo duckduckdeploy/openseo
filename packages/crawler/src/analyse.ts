@@ -139,10 +139,11 @@ export function hasDirective(value: string, name: 'noindex' | 'nofollow', agents
   let applies = true;
   for (const part of value.split(',')) {
     let directive = part.trim().toLowerCase();
-    const prefixed = /^([^\s:]+)\s*:\s*(.*)$/.exec(directive);
-    if (prefixed && !VALUED_DIRECTIVES.has(prefixed[1] ?? '')) {
-      applies = ours.has(prefixed[1] ?? '');
-      directive = (prefixed[2] ?? '').trim();
+    const colon = directive.indexOf(':');
+    const agent = directive.slice(0, Math.max(colon, 0)).trimEnd();
+    if (agent && !/\s/.test(agent) && !VALUED_DIRECTIVES.has(agent)) {
+      applies = ours.has(agent);
+      directive = directive.slice(colon + 1).trim();
     }
     if (applies && (directive === name || directive === 'none')) return true;
   }

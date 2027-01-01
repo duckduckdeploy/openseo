@@ -5,6 +5,7 @@ import { DocArticle } from '@/components/doc-page';
 import { getDoc } from '@/content/docs';
 import { selfHostClone } from '@/content/snippets';
 import { pageMeta } from '@/lib/metadata';
+import { GITHUB_URL } from '@/lib/site';
 
 const slug = 'self-hosting';
 const doc = getDoc(slug);
@@ -173,6 +174,11 @@ export default function SelfHostingPage() {
       <h2 id="update">Updating</h2>
       <CodeBlock label="Terminal" code={update} />
       <p>Database changes are applied automatically when the API starts. Back up first if your data matters to you.</p>
+      <p>
+        This follows the newest code. To stay on a numbered <a href={`${GITHUB_URL}/releases`}>release</a> instead, run{' '}
+        <code>git fetch --tags</code> and <code>git checkout v0.1.0</code> (or a newer version) in place of{' '}
+        <code>git pull</code>. Going back to an older version can need a database backup from that time.
+      </p>
       <p>
         OpenSEO keeps two Postgres databases: <code>openseo</code> for accounts, keys, usage and billing, and{' '}
         <code>openseo_data</code> for everything projects track and research. The second is created on first start, on

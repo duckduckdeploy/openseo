@@ -6,7 +6,10 @@ What changed for people who use or host OpenSEO. The format follows
 
 ## [Unreleased]
 
-Everything since the first public release on 16 October 2026. Recent highlights:
+## [0.1.0] - 2027-01-01
+
+The first numbered release. It covers everything since OpenSEO went public on 16 October 2026; the
+recent highlights are below.
 
 ### Added
 
@@ -26,3 +29,6 @@ Everything since the first public release on 16 October 2026. Recent highlights:
 - The crawler reads pages with a patched HTML parser, in place of one with known denial-of-service problems.
 - Resetting a password also revokes the account's API keys.
 - Secret links are kept out of analytics.
+
+[Unreleased]: https://github.com/duckduckdeploy/openseo/compare/v0.1.0...main
+[0.1.0]: https://github.com/duckduckdeploy/openseo/releases/tag/v0.1.0
