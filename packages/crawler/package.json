@@ -14,14 +14,14 @@
     "test": "vitest run --passWithNoTests"
   },
   "devDependencies": {
+    "@types/node": "^26",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.0.4",
-    "@types/node": "^26"
+    "vitest": "^5.0.4"
   },
   "dependencies": {
-    "cheerio": "^1.2.0",
     "fast-xml-parser": "^5.12.2",
+    "parse5": "^8.1.1",
     "robots-parser": "^3.0.1"
   }
 }

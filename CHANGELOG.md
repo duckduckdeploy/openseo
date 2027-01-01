@@ -23,5 +23,6 @@ Everything since the first public release on 16 October 2026. Recent highlights:
 ### Security
 
 - The crawler limits hostile pages and runs in its own process.
+- The crawler reads pages with a patched HTML parser, in place of one with known denial-of-service problems.
 - Resetting a password also revokes the account's API keys.
 - Secret links are kept out of analytics.
