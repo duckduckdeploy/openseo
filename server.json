@@ -3,7 +3,7 @@
   "name": "io.github.duckduckdeploy/openseo",
   "title": "OpenSEO",
   "description": "Open-source SEO: keywords, SERPs, backlinks, rank tracking, audits, AI visibility, Search Console",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "websiteUrl": "https://openseo.gg/features/seo-mcp-server",
   "repository": {
     "url": "https://github.com/duckduckdeploy/openseo",

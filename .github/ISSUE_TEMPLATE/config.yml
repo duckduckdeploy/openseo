@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/duckduckdeploy/openseo/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Documentation
+    url: https://openseo.gg/docs
+    about: Setup, self-hosting, costs and agents.

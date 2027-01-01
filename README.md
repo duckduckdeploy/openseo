@@ -278,6 +278,8 @@ User documentation and tutorials live on the site under `/docs` (`apps/web/src/a
 
 ## 🔐 Security
 
+Found a problem? Report it privately, as [SECURITY.md](SECURITY.md) explains.
+
 - Stored data keys and Google tokens are encrypted at rest with AES-256-GCM (`ENCRYPTION_KEY`) and never returned by the API.
 - API keys are stored as SHA-256 hashes and shown once.
 - OAuth for MCP clients:
@@ -294,6 +296,8 @@ User documentation and tutorials live on the site under `/docs` (`apps/web/src/a
 ## 🤝 Contributing
 
 Clear [issues](https://github.com/duckduckdeploy/openseo/issues) are the most useful contribution: what you did, what you expected and what happened. For code, run `pnpm typecheck` and `pnpm test` before opening a pull request.
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the details, [CHANGELOG.md](CHANGELOG.md) lists what changed, and everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## 📄 Licence
 
