@@ -2,9 +2,11 @@
   <a href="https://openseo.gg"><img src=".github/assets/banner.svg" alt="OpenSEO: the open-source SEO suite you control" width="100%"></a>
 </p>
 
+<h1 align="center">OpenSEO: the open-source SEO tool</h1>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge" alt="MIT licence"></a>
-  <a href="#-self-host-with-docker"><img src="https://img.shields.io/badge/self--host-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host with Docker"></a>
+  <a href="#-self-host-openseo-with-docker"><img src="https://img.shields.io/badge/self--host-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Self-host with Docker"></a>
   <a href="https://openseo.gg/docs/mcp"><img src="https://img.shields.io/badge/MCP-76%20tools-7c3aed?style=for-the-badge" alt="76 MCP tools"></a>
   <a href="https://openseo.gg"><img src="https://img.shields.io/badge/openseo.gg-live-2563eb?style=for-the-badge" alt="openseo.gg"></a>
 </p>
@@ -34,7 +36,7 @@
 
 <br>
 
-**OpenSEO** ([openseo.gg](https://openseo.gg)) is an open-source alternative to Ahrefs and Semrush. It covers full SEO audits of any domain, keyword research, rank tracking, backlinks, technical site audits, AI visibility and local rank tracking, and reads your own Google Search Console and Analytics data. Run it on your own machine or server, read every line of it, and hand it to your AI agent.
+**OpenSEO** ([openseo.gg](https://openseo.gg)) is an open-source SEO tool and a self-hosted alternative to Ahrefs and Semrush. It covers full SEO audits of any domain, keyword research, rank tracking, backlinks, technical site audits, AI visibility and local rank tracking, and reads your own Google Search Console data. Run it on your own machine or server, read every line of it, and hand it to your AI agent.
 
 No monthly plan: the software is free, and search data is paid per lookup, under a monthly limit you set. A rank check is from $0.02, a keyword search of 150 ideas about $0.08.
 
@@ -50,7 +52,7 @@ No monthly plan: the software is free, and search data is paid per lookup, under
   </picture>
 </p>
 
-## 📸 A look inside
+## 📸 A look inside OpenSEO
 
 Every tool is one search: type a keyword, domain or URL, pick a country (and a city or state where it helps), press Enter, and everything loads together. The search is in the address, so any view can be bookmarked or shared. Each tool has [its own page](https://openseo.gg/tools), and [the guide](https://openseo.gg/docs/tutorials/seo-tools) goes through every screen.
 
@@ -87,7 +89,7 @@ Six tools run right on the website, a few free checks a day, no sign-up:
 - 📈 **Your own Google data.** Connect Search Console. You get queries one push from page one, and pages scored by where improving them is most worth it.
 - 🎯 **Focused workflows.** The SEO work most sites actually do, without the hundred reports nobody opens.
 
-## 🧰 Workflows
+## 🧰 What OpenSEO does
 
 <table>
   <tr>
@@ -172,7 +174,7 @@ Six tools run right on the website, a few free checks a day, no sign-up:
 
 Honest side-by-sides, including when each one is the better buy: [Ahrefs](https://openseo.gg/compare/ahrefs-alternative) · [Semrush](https://openseo.gg/compare/semrush-alternative) · [SE Ranking](https://openseo.gg/compare/se-ranking-alternative) · [Mangools](https://openseo.gg/compare/mangools-alternative) · [Ubersuggest](https://openseo.gg/compare/ubersuggest-alternative) · [Moz](https://openseo.gg/compare/moz-alternative) · [Screaming Frog](https://openseo.gg/compare/screaming-frog-alternative) · [Otterly.AI](https://openseo.gg/compare/otterly-alternative)
 
-## 🐳 Self-host with Docker
+## 🐳 Self-host OpenSEO with Docker
 
 You need [Docker](https://docs.docker.com/get-docker/). On Windows or macOS that's Docker Desktop with at least 4 GB of memory.
 
@@ -201,7 +203,7 @@ One image runs everything: Postgres, the API with its MCP server and background 
 
 The [self-hosting guide](https://openseo.gg/docs/self-hosting) covers servers, updates, backups and every setting.
 
-## 🤖 Connect your AI agent
+## 🤖 Connect your AI agent to OpenSEO
 
 The [SEO MCP server](https://openseo.gg/features/seo-mcp-server) gives agents the whole workspace as 76 tools, listed with their prices in [MCP tools](https://openseo.gg/docs/mcp-tools).
 
