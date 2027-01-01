@@ -2,7 +2,7 @@
   "name": "openseo",
   "private": true,
   "version": "0.1.0",
-  "description": "OpenSEO: the open-source SEO suite you control. Self-host it with Docker or use it at openseo.gg.",
+  "description": "OpenSEO: the open-source SEO tool and self-hosted alternative to Ahrefs and Semrush. Run it with Docker or use it at openseo.gg.",
   "license": "MIT",
   "packageManager": "pnpm@10.30.3",
   "engines": {
