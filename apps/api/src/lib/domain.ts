@@ -5,7 +5,7 @@ import { cleanDomain } from "@openseo/shared";
  * valid domain is only trimmed and lower-cased; schemas reject it earlier with zDomain().
  */
 export function toDomain(input: string): string {
-  return cleanDomain(input) ?? input.trim().toLowerCase().replace(/^www\./, "").replace(/\/.*$/, "");
+  return cleanDomain(input) ?? (input.trim().toLowerCase().replace(/^www\./, "").split("/", 1)[0] ?? "");
 }
 
 export function hostOf(url: string): string | null {
