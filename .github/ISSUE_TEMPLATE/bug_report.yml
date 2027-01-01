@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Leave out API keys, passwords and anything private. Report security problems privately instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you use OpenSEO?
+      options: [openseo.gg, Self-hosted with Docker, From source, MCP or the API]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit, if self-hosted
+      description: "`git rev-parse --short HEAD`"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      render: text
